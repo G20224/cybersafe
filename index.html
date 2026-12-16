@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CyberSafe</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<style>
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{background:#fff;font-family:Nunito,system-ui,Arial,sans-serif;color:#1e1b4b}
+.bob{animation:bob 3s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-10px)}}
+.pop{animation:pop .35s ease}@keyframes pop{from{transform:scale(.94);opacity:0}}
+.fly{animation:fly 1.2s linear infinite}@keyframes fly{from{transform:translateX(-28px);opacity:0}50%{opacity:1}to{transform:translateX(28px);opacity:0}}
+@media print{body *{visibility:hidden}#cert,#cert *{visibility:visible}#cert{position:absolute;left:0;top:0;width:100%}}
+@media (prefers-reduced-motion:reduce){.bob,.pop,.fly{animation:none}}
+button:focus-visible,textarea:focus-visible{outline:3px solid #7c3aed;outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/plain" id="src">
+const {useState,useEffect} = React;
+type Lang='en'|'ru'|'kk';
+type S={en:string;ru:string;kk:string};
+const L=(en:string,ru:string,kk:string):S=>({en,ru,kk});
+type Lv=0|1|2;
+
+const ui:Record<string,S>={
+ home:L('Home','Главная','Басты бет'),academy:L('Academy','Академия','Академия'),sim:L('Simulator','Симулятор','Симулятор'),
+ hacker:L('Hacker World','Мир хакеров','Хакерлер әлемі'),scam:L('Scam Detector','Детектор обмана','Алаяқтық детекторы'),
+ tests:L('Tests','Тесты','Тесттер'),progress:L('My Progress','Мой прогресс','Менің жетістігім'),guides:L('Guides','Гайды','Нұсқаулықтар'),
+ levels:L('Beginner|Intermediate|Advanced','Начальный|Средний|Продвинутый','Бастапқы|Орта|Жоғары'),
+ h1:L('Stay safe online, at any age','Безопасность в сети — для любого возраста','Желіде кез келген жаста қауіпсіз бол'),
+ h2:L('Short lessons, real scam examples and friendly practice — in plain language.','Короткие уроки, реальные примеры обмана и практика простым языком.','Қысқа сабақтар, нақты алаяқтық мысалдары және жеңіл тілмен жаттығу.'),
+ start:L('Start learning','Начать обучение','Оқуды бастау'),check:L('Check a message','Проверить сообщение','Хабарлама тексеру'),
+ who:L('Made for everyone','Для каждого','Әрқайсысына арналған'),
+ aud:L('Children|Students|Adults|Parents|Seniors','Школьники|Студенты|Взрослые|Родители|Пожилые','Оқушылар|Студенттер|Ересектер|Ата-аналар|Қариялар'),
+ level:L('Your level','Ваш уровень','Деңгейің'),done:L('Completed','Пройдено','Аяқталды'),complete:L('Mark as completed (+10)','Отметить пройденным (+10)','Аяқталды деп белгілеу (+10)'),
+ open:L('Open lesson','Открыть урок','Сабақты ашу'),simH:L('Cyber Threat Simulator','Симулятор киберугроз','Киберқауіп симуляторы'),
+ simD:L('You get a real-looking message. What do you do?','Вы получили похожее на настоящее сообщение. Что сделаете?','Сізге нағыз сияқты хабарлама келді. Не істейсіз?'),
+ next:L('Next scenario','Следующий сценарий','Келесі сценарий'),again:L('Start again','Заново','Қайта бастау'),
+ hackH:L('Hacker World','Мир хакеров','Хакерлер әлемі'),hackD:L('How attacks work and how to stop them — explained simply.','Как работают атаки и как их остановить — просто.','Шабуылдар қалай жұмыс істейді және қалай тоқтатуға болады — қарапайым түрде.'),
+ scamH:L('AI Scam Detector','ИИ-детектор обмана','ЖИ алаяқтық детекторы'),scamD:L('Paste a suspicious message. Nothing is sent anywhere — the check runs on your device.','Вставьте подозрительное сообщение. Проверка идёт на вашем устройстве.','Күмәнді хабарламаны қойыңыз. Тексеру құрылғыңызда өтеді.'),
+ analyze:L('Analyze','Проверить','Тексеру'),sample:L('Try an example','Пример','Мысал'),
+ risk:L('Low risk|Medium risk|High risk','Низкий риск|Средний риск|Высокий риск','Төмен қауіп|Орташа қауіп|Жоғары қауіп'),
+ testH:L('Practical Tests','Практические тесты','Практикалық тесттер'),score:L('Your score','Ваш результат','Нәтижең'),
+ progH:L('My Progress','Мой прогресс','Менің жетістігім'),pts:L('Points','Баллы','Ұпай'),lessons:L('Lessons','Уроки','Сабақтар'),best:L('Best quiz','Лучший тест','Үздік тест'),
+ badges:L('Achievements','Достижения','Жетістіктер'),guideH:L('Useful Guides','Полезные гайды','Пайдалы нұсқаулықтар'),
+ reset:L('Reset progress','Сбросить прогресс','Прогресті тазалау'),right:L('Correct!','Верно!','Дұрыс!'),wrong:L('Not quite.','Не совсем.','Дұрыс емес.'),
+ why:L('Why it looks suspicious','Что вызывает подозрение','Неге күмәнді'),clean:L('No obvious warning signs, but still verify through official channels.','Явных признаков нет, но всё равно проверьте через официальные каналы.','Анық белгілер жоқ, бірақ ресми арналар арқылы тексеріңіз.'),
+ textSize:L('Text size','Размер текста','Мәтін өлшемі'),
+};
+
+Object.assign(ui,{
+ quest:L('Cyber Quest','Кибер-квест','Кибер-квест'),fake:L('Fake or Real','Фейк или правда','Жалған ба, шын ба'),hsim:L('Attack Lab','Лаборатория атак','Шабуыл зертханасы'),bot:L('CyberBot','КиберБот','КиберБот'),daily:L('Daily Challenge','Челлендж дня','Күнделікті сынақ'),
+ modes:L('Simple (seniors)|Interactive (students)|Technical (IT)','Просто (пожилым)|Интерактив (школьникам)|Технично (IT)','Қарапайым (қариялар)|Интерактив (оқушылар)|Техникалық (IT)'),mode:L('Learning mode','Режим','Режим'),
+ tf:L('True|False','Верно|Неверно','Рас|Жалған'),lock:L('Locked — finish the previous level','Закрыто — пройдите предыдущий уровень','Жабық — алдыңғы деңгейді аяқтаңыз'),lvlDone:L('Level complete!','Уровень пройден!','Деңгей аяқталды!'),map:L('Back to map','К карте','Картаға оралу'),
+ fk:L('Fake|Real','Фейк|Правда','Жалған|Шын'),signs:L('Which warning signs do you see?','Какие тревожные признаки вы видите?','Қандай қауіп белгілерін көріп тұрсыз?'),
+ safeDemo:L('Safe demo — nothing real happens','Безопасная демо — ничего реального','Қауіпсіз демо — шынайы ештеңе болмайды'),atk:L('Start attack','Запустить атаку','Шабуылды бастау'),safe:L('Stopped! +5 XP','Остановлено! +5 XP','Тоқтатылды! +5 XP'),late:L('Too late — in real life, act fast!','Поздно — в жизни действуйте быстро!','Кеш — шынайы өмірде тез әрекет етіңіз!'),
+ ask:L('Ask a cybersecurity question…','Задайте вопрос по кибербезопасности…','Киберқауіпсіздік сұрағын қойыңыз…'),send:L('Send','Отправить','Жіберу'),
+ hello:L('Hi! I am CyberBot 🤖 Ask me anything about staying safe online.','Привет! Я КиберБот 🤖 Спрашивайте о безопасности в сети.','Сәлем! Мен КиберБотпын 🤖 Желідегі қауіпсіздік туралы сұраңыз.'),
+ off:L('CyberBot is resting right now. Quick tip: ','КиберБот сейчас отдыхает. Быстрый совет: ','КиберБот қазір демалып жатыр. Жылдам кеңес: '),
+ dDone:L('Done for today! Come back tomorrow to keep your streak.','Готово на сегодня! Возвращайтесь завтра, чтобы сохранить серию.','Бүгінге болды! Серияны сақтау үшін ертең оралыңыз.'),
+ streak:L('day streak','дней подряд','күн қатарынан'),xpl:L('XP level','Уровень XP','XP деңгейі'),weak:L('Weak topics','Слабые темы','Әлсіз тақырыптар'),rec:L('Recommended next','Рекомендуем дальше','Келесі ұсыныс'),
+ none:L('No weak topics yet — keep going!','Слабых тем нет — так держать!','Әлсіз тақырып жоқ — жалғастырыңыз!'),cert:L('Certificate of completion','Сертификат о прохождении','Аяқтау сертификаты'),name:L('Your name','Ваше имя','Атыңыз'),print:L('Print certificate','Печать сертификата','Сертификатты басып шығару'),certH:L('Cyber Hero','Кибергерой','Киберқаһарман'),
+});
+const DEF:any={pts:0,done:[],best:0,lv:0,quest:{},streak:0,last:'',daily:'',dscore:0,mode:1,weak:{},vid:{},lab:[]};
+const RANK=[L('Rookie','Новичок','Жаңа бастаушы'),L('Defender','Защитник','Қорғаушы'),L('Guardian','Страж','Күзетші'),L('Cyber Hero','Кибергерой','Киберқаһарман')];
+const bump=(s:any,n:number)=>{const d=new Date().toISOString().slice(0,10);let k=s.streak||0;if(s.last!==d){const y=new Date(Date.now()-864e5).toISOString().slice(0,10);k=s.last===y?k+1:1}return {...s,pts:s.pts+n,streak:k,last:d}};
+const TECH=[
+ L('Patches close known CVEs; public personal data fuels targeted attacks.','Патчи закрывают известные уязвимости (CVE); публичные данные помогают целевым атакам.','Жамау белгілі осалдықтарды (CVE) жабады; ашық деректер нысаналы шабуылға көмектеседі.'),
+ L('Check SPF/DKIM results and the real domain; lookalike domains imitate brands.','Проверяйте SPF/DKIM и реальный домен; похожие домены имитируют бренды.','SPF/DKIM мен нақты доменді тексеріңіз; ұқсас домендер бренді жамылады.'),
+ L('Malware persists via autostart and exfiltrates data; backups beat ransom payments.','Вредонос закрепляется в автозапуске и крадёт данные; бэкапы лучше выкупа.','Зиянды код автоқосылу арқылы орнығып, дерек ұрлайды; көшірме төлемнен артық.'),
+ L('Entropy matters: length beats complexity; use unique credentials and a manager.','Важна энтропия: длина важнее сложности; уникальные пароли и менеджер.','Энтропия маңызды: ұзындық күрделіліктен жоғары; бірегей құпиясөз және менеджер.'),
+ L('Pretexting abuses authority and urgency; verify out of band.','Претекстинг эксплуатирует авторитет и срочность; проверяйте другим каналом.','Претекстинг билік пен асығысты пайдаланады; басқа арна арқылы тексеріңіз.'),
+ L('Cards are protected by 3-D Secure and tokenization; OTP and CVV must stay secret.','Карты защищают 3-D Secure и токенизация; OTP и CVV — секрет.','Картаны 3-D Secure мен токенизация қорғайды; OTP және CVV құпия.'),
+ L('Defense in depth: MFA, updates, backups and reporting together.','Многоуровневая защита: MFA, обновления, бэкапы и сообщения об инцидентах.','Көп деңгейлі қорғаныс: MFA, жаңарту, көшірме және хабарлау.')];
+const QL=[
+{e:'🌐',n:L('Internet Safety','Безопасность в интернете','Интернет қауіпсіздігі'),tip:L('Share less, update often, and think before you post.','Делитесь меньше, обновляйтесь чаще, думайте перед публикацией.','Аз бөлісіңіз, жиі жаңартыңыз, жариялар алдында ойланыңыз.'),t:[{s:L('Posting your home address publicly is safe.','Публиковать домашний адрес открыто — безопасно.','Үй мекенжайын ашық жариялау қауіпсіз.'),ok:false},{s:L('Updating apps helps close security holes.','Обновление приложений закрывает дыры в защите.','Қолданбаны жаңарту қорғаныс саңылауларын жабады.'),ok:true}]},
+{e:'🎣',n:L('Phishing Detective','Детектив фишинга','Фишинг детективі'),tip:L('Pause, check the sender and the real link.','Остановитесь, проверьте отправителя и реальную ссылку.','Тоқтап, жіберушіні және нақты сілтемені тексеріңіз.'),t:[{s:L('A real bank may ask for your SMS code by phone.','Настоящий банк может запросить код из SMS по телефону.','Нағыз банк SMS кодын телефонмен сұрауы мүмкін.'),ok:false},{s:L('Hovering over a link shows where it really leads.','Наведя курсор на ссылку, видно, куда она ведёт.','Сілтемеге меңзегенде оның нақты бағыты көрінеді.'),ok:true}]},
+{e:'🕵️',n:L('Hacker World','Мир хакеров','Хакерлер әлемі'),tip:L('Install only trusted software and keep backups.','Ставьте только проверенные программы и делайте резервные копии.','Тек сенімді бағдарлама орнатып, көшірме жасаңыз.'),t:[{s:L('Cracked “free” software can hide malware.','Взломанные «бесплатные» программы могут скрывать вирусы.','Бұзылған «тегін» бағдарламада зиянды код болуы мүмкін.'),ok:true},{s:L('Paying a ransomware ransom guarantees your files back.','Выкуп шифровальщику гарантирует возврат файлов.','Төлем жасасаңыз, файлдар міндетті түрде қайтады.'),ok:false}]},
+{e:'🔑',n:L('Password Master','Мастер паролей','Құпиясөз шебері'),tip:L('Long, unique passphrases plus a password manager.','Длинные уникальные фразы и менеджер паролей.','Ұзын бірегей тіркестер мен құпиясөз менеджері.'),t:[{s:L('A long phrase of random words is a strong password.','Длинная фраза из случайных слов — надёжный пароль.','Кездейсоқ сөздерден тұратын ұзын тіркес — мықты құпиясөз.'),ok:true},{s:L('One strong password for every account is fine.','Один сильный пароль для всех аккаунтов — нормально.','Барлық аккаунтқа бір мықты құпиясөз — жарайды.'),ok:false}]},
+{e:'🎭',n:L('Social Engineering','Социальная инженерия','Әлеуметтік инженерия'),tip:L('Slow down: scammers rely on pressure and trust.','Не спешите: мошенники давят на спешку и доверие.','Асықпаңыз: алаяқтар қысым мен сенімге сүйенеді.'),t:[{s:L('Scammers often create urgency to rush you.','Мошенники часто создают спешку, чтобы вы не думали.','Алаяқтар көбіне асықтырып, ойлануға мүмкіндік бермейді.'),ok:true},{s:L('If a caller knows your name, they must be trustworthy.','Если звонящий знает ваше имя, ему можно верить.','Қоңырау шалушы атыңызды білсе, оған сенуге болады.'),ok:false}]},
+{e:'🏦',n:L('Banking Security','Банковская безопасность','Банк қауіпсіздігі'),tip:L('Never share codes, CVV or PIN — not even with “the bank”.','Никому не сообщайте коды, CVV и PIN — даже «банку».','Код, CVV, PIN-ді ешкімге, тіпті «банкке» де айтпаңыз.'),t:[{s:L('You may share your card CVV with support staff.','CVV карты можно сообщать сотруднику поддержки.','Карта CVV-ін қолдау қызметкеріне айтуға болады.'),ok:false},{s:L('Install banking apps only from official stores.','Банковские приложения ставьте только из официальных магазинов.','Банк қолданбасын тек ресми дүкеннен орнатыңыз.'),ok:true}]},
+{e:'🦸',n:L('Cyber Hero Final Mission','Финальная миссия Кибергероя','Киберқаһарманның финалдық миссиясы'),tip:L('You are ready: protect, verify, report and help others.','Вы готовы: защищайте, проверяйте, сообщайте и помогайте другим.','Сіз дайынсыз: қорғаңыз, тексеріңіз, хабарлаңыз, өзгелерге көмектесіңіз.'),t:[{s:L('Two-factor login makes account theft much harder.','Двухфакторный вход сильно затрудняет кражу аккаунта.','Екі факторлы кіру аккаунт ұрлауды айтарлықтай қиындатады.'),ok:true},{s:L('Clicking “unsubscribe” in an obvious scam email is safe.','Нажимать «отписаться» в явном спаме безопасно.','Анық алаяқтық хаттағы «жазылымнан бас тарту» түймесін басу қауіпсіз.'),ok:false}]},
+];
+const CH:Record<string,S>={sms:L('💬 SMS','💬 SMS','💬 SMS'),wa:L('🟢 WhatsApp','🟢 WhatsApp','🟢 WhatsApp'),mail:L('✉️ Email','✉️ Почта','✉️ Пошта'),soc:L('📣 Social media','📣 Соцсети','📣 Әлеум. желі'),call:L('📞 Phone call','📞 Звонок','📞 Қоңырау')};
+const SG=[L('Urgency or threat','Спешка или угроза','Асығыс не қорқыту'),L('Strange link or sender','Странная ссылка или отправитель','Күмәнді сілтеме не жіберуші'),L('Asks for money or codes','Просит деньги или коды','Ақша не код сұрайды'),L('Too good or too scary','Слишком хорошо или страшно','Тым жақсы не тым қорқынышты')];
+const FK=[
+{ch:'sms',tp:5,real:false,s:[0,1,2],m:L('BANK: Your card is blocked. Confirm within 1 hour: bank-help.xyz','БАНК: Ваша карта заблокирована. Подтвердите в течение часа: bank-help.xyz','БАНК: Картаңыз бұғатталды. 1 сағат ішінде растаңыз: bank-help.xyz'),e:L('Fake. Time pressure and a strange .xyz link. Open your banking app yourself instead.','Фейк. Спешка и странная ссылка .xyz. Лучше откройте приложение банка сами.','Жалған. Асықтыру және күмәнді .xyz сілтемесі. Банк қолданбасын өзіңіз ашыңыз.')},
+{ch:'wa',tp:4,real:false,s:[0,1,2],m:L('Hi mum, my phone broke — this is my new number. Please send 50,000 ₸ now, I’ll explain later.','Привет, мам, телефон сломался — это мой новый номер. Срочно переведи 50 000 ₸, потом объясню.','Сәлем, апа, телефоным сынды — бұл жаңа нөмірім. Дереу 50 000 ₸ аудар, кейін түсіндіремін.'),e:L('Fake. New number, money request, rush. Call your child on the old number first.','Фейк. Новый номер, просьба о деньгах, спешка. Сначала позвоните ребёнку на старый номер.','Жалған. Жаңа нөмір, ақша сұрау, асығыс. Алдымен баланың ескі нөміріне қоңырау шалыңыз.')},
+{ch:'mail',tp:1,real:false,s:[0,1,3],m:L('From: support@paypa1-security.com — Your account closes in 24 hours. Sign in to keep it.','От: support@paypa1-security.com — Аккаунт будет закрыт через 24 часа. Войдите, чтобы сохранить.','Кімнен: support@paypa1-security.com — Аккаунт 24 сағатта жабылады. Сақтау үшін кіріңіз.'),e:L('Fake. “paypa1” swaps the letter l for the digit 1, and the threat has a deadline.','Фейк. В «paypa1» буква l заменена цифрой 1, а угроза с дедлайном.','Жалған. «paypa1» ішінде l әрпі 1 санына ауыстырылған, қорқыту мерзіммен берілген.')},
+{ch:'soc',tp:2,real:false,s:[1,3],m:L('Friend: OMG is this you in this video?? bit.ly/vid-77','Друг: Ого, это ты на видео?? bit.ly/vid-77','Дос: Уау, бұл видеодағы сен бе?? bit.ly/vid-77'),e:L('Fake. Hacked accounts spread malware links. Ask your friend through another channel.','Фейк. Взломанные аккаунты рассылают вредные ссылки. Спросите друга другим способом.','Жалған. Бұзылған аккаунттар зиянды сілтеме таратады. Досыңыздан басқа арна арқылы сұраңыз.')},
+{ch:'call',tp:5,real:false,s:[0,2,3],m:L('Caller: “I am a police officer. Criminals use your account. Move your money to a safe account now.”','Звонящий: «Я сотрудник полиции. Вашим счётом пользуются преступники. Срочно переведите деньги на безопасный счёт».','Қоңырау: «Мен полиция қызметкерімін. Шотыңызды қылмыскерлер қолданып жатыр. Ақшаны қауіпсіз шотқа аударыңыз».'),e:L('Fake. Police never ask you to move money. Hang up and call 102 yourself.','Фейк. Полиция не просит переводить деньги. Положите трубку и сами позвоните 102.','Жалған. Полиция ақша аударуды сұрамайды. Тұтқаны қойып, өзіңіз 102-ге қоңырау шалыңыз.')},
+{ch:'mail',tp:1,real:true,s:[],m:L('Order #4821 has shipped. Open the store app you installed to track it. No action needed.','Заказ №4821 отправлен. Откройте установленное приложение магазина для отслеживания. Действий не требуется.','№4821 тапсырыс жөнелтілді. Бақылау үшін орнатқан дүкен қолданбасын ашыңыз. Әрекет қажет емес.'),e:L('Real. You ordered it, there is no pressure and no request for secrets. Still open the app yourself.','Правда. Вы заказывали, давления нет, секретов не просят. Всё равно откройте приложение сами.','Шын. Сіз тапсырыс бергенсіз, қысым жоқ, құпия сұралмайды. Қолданбаны өзіңіз ашыңыз.')},
+];
+const HS=[
+{n:['📧','🎣','👤'],t:L('Phishing','Фишинг','Фишинг'),a:L('A fake login page collects whatever you type.','Поддельная страница входа собирает всё, что вы вводите.','Жалған кіру беті сіз теретіннің бәрін жинайды.'),d:L('Check the address & close the page','Проверить адрес и закрыть страницу','Мекенжайды тексеріп, бетті жабу'),b:L('Stolen data','Украденные данные','Ұрланған дерек')},
+{n:['💾','🦠','💻'],t:L('Malware','Вредоносная программа','Зиянды бағдарлама'),a:L('A “free game” file spreads to your documents.','Файл «бесплатной игры» заражает ваши документы.','«Тегін ойын» файлы құжаттарыңызға жұғады.'),d:L('Run antivirus & delete the file','Запустить антивирус и удалить файл','Антивирус қосып, файлды жою'),b:L('Infected files','Заражённые файлы','Зақымдалған файлдар')},
+{n:['💻','🔒','📁'],t:L('Ransomware','Шифровальщик','Шифрлаушы вирус'),a:L('Files get locked and a ransom is demanded.','Файлы блокируются, требуют выкуп.','Файлдар бұғатталып, ақша талап етіледі.'),d:L('Restore from backup','Восстановить из резервной копии','Көшірмеден қалпына келтіру'),b:L('Locked files','Заблокированные файлы','Бұғатталған файлдар')},
+{n:['🤖','🔑','🔐'],t:L('Account theft attempt','Попытка кражи аккаунта','Аккаунт ұрлау әрекеті'),a:L('A bot tries thousands of stolen passwords.','Бот перебирает тысячи украденных паролей.','Бот мыңдаған ұрланған құпиясөзді тексереді.'),d:L('Turn on 2FA','Включить 2FA','2FA қосу'),b:L('Login attempts','Попытки входа','Кіру әрекеттері')},
+{n:['👥','🌊','🖥️'],t:L('DDoS','DDoS','DDoS'),a:L('Thousands of fake visitors flood a website.','Тысячи фальшивых посетителей заваливают сайт.','Мыңдаған жалған келушілер сайтты басып қалады.'),d:L('Enable traffic filter','Включить фильтр трафика','Трафик сүзгісін қосу'),b:L('Server load','Нагрузка сервера','Сервер жүктемесі')},
+];
+const BQ=[L('What is phishing?','Что такое фишинг?','Фишинг дегеніміз не?'),L('How do I make a strong password?','Как создать надёжный пароль?','Мықты құпиясөзді қалай жасаймын?'),L('I think I was hacked. What now?','Кажется, меня взломали. Что делать?','Мені бұзған сияқты. Не істеймін?')];
+
+function Quest({lang,st,setSt}:any){
+ const [o,setO]=useState<number|null>(null);const [i,setI]=useState(0);const [ok,setOk]=useState(0);const [pk,setPk]=useState<number|null>(null);const [fin,setFin]=useState(false);
+ const t=(x:S)=>x[lang as Lang];
+ const open=(n:number)=>{setO(n);setI(0);setOk(0);setPk(null);setFin(false)};
+ if(o===null)return <div><Title t={t(ui.quest)} d={t(ui.h2)}/><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{QL.map((q,n)=>{const un=n===0||st.quest[n-1]!==undefined;const s=st.quest[n];return <button key={n} disabled={!un} onClick={()=>open(n)} title={un?'':t(ui.lock)} className={'rounded-3xl border-2 p-5 text-left shadow-lg transition '+(un?'border-violet-200 bg-white hover:-translate-y-1':'border-slate-100 bg-slate-50 opacity-60')}><div className="text-4xl">{un?q.e:'🔒'}</div><div className="mt-2 text-xl font-black">{t(q.n)}</div><div className="mt-1 text-2xl">{[0,1,2].map(k=><span key={k}>{s!==undefined&&k<s?'⭐':'☆'}</span>)}</div></button>})}</div></div>;
+ const q=QL[o];const tk=q.t[i];const stars=ok+(ok===2?1:0);
+ if(fin)return <Card c="text-center"><div className="text-6xl">{q.e}</div><h3 className="text-3xl font-black">{t(ui.lvlDone)}</h3><div className="my-2 text-4xl">{[0,1,2].map(k=><span key={k}>{k<stars?'⭐':'☆'}</span>)}</div><p className="text-lg">🏅 {t(q.n)} · +{ok*10+(ok===2?10:0)} XP</p><p className="mx-auto mt-3 max-w-xl rounded-2xl bg-sky-50 p-4 text-lg">{t(q.tip)}{st.mode===2&&' '+t(TECH[o])}</p><div className="mt-4"><Btn onClick={()=>setO(null)}>{t(ui.map)}</Btn></div></Card>;
+ const ans=(v:boolean)=>{const right=v===tk.ok;setPk(v?1:0);if(right)setOk(ok+1);else setSt((s:any)=>({...s,weak:{...s.weak,[o]:(s.weak[o]||0)+1}}))};
+ const nx=()=>{if(i+1<q.t.length){setI(i+1);setPk(null);return}setSt((s:any)=>{const prev=s.quest[o];const b=bump(s,prev===undefined?ok*10+(ok===2?10:0):0);return {...b,quest:{...s.quest,[o]:Math.max(prev??0,stars)}}});setFin(true)};
+ return <Card><button onClick={()=>setO(null)} className="mb-3 font-bold text-violet-700">← {t(ui.map)}</button><h3 className="text-2xl font-black">{q.e} {t(q.n)} · {i+1}/{q.t.length}</h3><p className="my-4 text-xl font-bold">{t(tk.s)}</p>
+ <div className="flex gap-3">{t(ui.tf).split('|').map((a,k)=>{const sel=pk!==null;const right=(k===0)===tk.ok;return <button key={k} disabled={sel} onClick={()=>ans(k===0)} className={'flex-1 rounded-2xl border-2 p-4 text-xl font-black '+(!sel?'border-indigo-100 hover:bg-sky-50':right?'border-emerald-400 bg-emerald-50':'border-rose-300 bg-rose-50 opacity-70')}>{a}</button>})}</div>
+ {pk!==null&&<div className="pop mt-4"><p className="text-lg font-bold">{(pk===1)===tk.ok?(st.mode===1?'🎉 ':'✅ ')+t(ui.right):'❌ '+t(ui.wrong)}</p>{st.mode===2&&<p className="mt-1 text-slate-600">{t(TECH[o])}</p>}<div className="mt-3"><Btn onClick={nx}>{t(ui.next)}</Btn></div></div>}</Card>;
+}
+
+function Fake({lang,st,setSt}:any){
+ const [i,setI]=useState(0);const [pk,setPk]=useState<number|null>(null);const [sg,setSg]=useState<number[]>([]);const [sc,setSc]=useState(0);
+ const t=(x:S)=>x[lang as Lang];const f:any=FK[i];
+ if(!f)return <Card c="text-center"><Mascot size={90}/><h3 className="mt-3 text-3xl font-black">{t(ui.score)}: {sc}/{FK.length}</h3><div className="mt-4"><Btn onClick={()=>{setI(0);setSc(0);setPk(null);setSg([])}}>{t(ui.again)}</Btn></div></Card>;
+ const ans=(v:boolean)=>{const right=v===f.real;setPk(v?1:0);if(right)setSc(sc+1);setSt((s:any)=>right?bump(s,10):{...s,weak:{...s.weak,[f.tp]:(s.weak[f.tp]||0)+1}})};
+ const col:any={sms:'bg-emerald-50',wa:'bg-green-100',mail:'bg-sky-50',soc:'bg-violet-50',call:'bg-yellow-50'};const ch=f.ch||'sms';
+ return <div><Title t={t(ui.fake)} d={t(ui.h2)}/><Card><div className="mb-3 flex justify-between font-bold"><span>{t(CH[ch])}</span><span>{i+1}/{FK.length}</span></div>
+ <div className={'rounded-2xl p-5 text-lg font-bold '+col[ch]}>{t(f.m)}</div>
+ <p className="mt-4 font-bold">{t(ui.signs)}</p><div className="mt-2 flex flex-wrap gap-2">{SG.map((g,k)=>{const on=sg.includes(k);const hit=pk!==null&&f.s.includes(k);return <button key={k} disabled={pk!==null} onClick={()=>setSg(on?sg.filter(x=>x!==k):[...sg,k])} className={'rounded-full border-2 px-4 py-2 font-bold '+(hit?'border-emerald-400 bg-emerald-50':on?(pk!==null?'border-rose-300 bg-rose-50':'border-violet-500 bg-violet-100'):'border-indigo-100')}>{hit?'✔ ':''}{t(g)}</button>})}</div>
+ <div className="mt-5 flex gap-3">{t(ui.fk).split('|').map((a,k)=>{const sel=pk!==null;const right=(k===1)===f.real;return <button key={k} disabled={sel} onClick={()=>ans(k===1)} className={'flex-1 rounded-2xl border-2 p-4 text-xl font-black '+(!sel?'border-indigo-100 hover:bg-sky-50':right?'border-emerald-400 bg-emerald-50':'border-rose-300 bg-rose-50 opacity-70')}>{a}</button>})}</div>
+ {pk!==null&&<div className="pop mt-4 rounded-2xl bg-sky-50 p-4 text-lg">{(pk===1)===f.real?(st.mode===1?'🎉 ':'✅ ')+t(ui.right):'❌ '+t(ui.wrong)} {t(f.e)}{st.mode===2&&<p className="mt-2 text-slate-600">{t(TECH[f.tp])}</p>}<div className="mt-3"><Btn onClick={()=>{setI(i+1);setPk(null);setSg([])}}>{t(ui.next)}</Btn></div></div>}</Card></div>;
+}
+
+
+function Bot({lang,st}:any){
+ const t=(x:S)=>x[lang as Lang];const [m,setM]=useState<any[]>([{r:'b',x:t(ui.hello)}]);const [q,setQ]=useState('');const [busy,setBusy]=useState(false);
+ const ask=async(text:string)=>{if(!text.trim()||busy)return;const hist=[...m,{r:'u',x:text}];setM(hist);setQ('');setBusy(true);let out='';
+  try{const s=await (window as any).claude?.use('sample');if(!s)throw 0;
+   const lvn=['beginner (plain words, no jargon)','intermediate','advanced (technical detail)'][st.lv];const md=['for a senior citizen: very simple short steps','for a young student: friendly, playful, a few emoji','for an IT learner: detailed and technical'][st.mode];
+   const r=await s('You are CyberBot, a friendly cybersecurity tutor on the CyberSafe platform. Reply in '+({en:'English',ru:'Russian',kk:'Kazakh'} as any)[lang]+'. Level: '+lvn+'. Style: '+md+'. Max 130 words. Teach defense only; refuse to help attack anyone. Conversation:\n'+hist.slice(-6).map(h=>(h.r==='u'?'User: ':'Bot: ')+h.x).join('\n'),{cache:false});out=r.text;
+  }catch(e){out=t(ui.off)+t(courses[Math.floor(Math.random()*courses.length)].tip)}
+  setM([...hist,{r:'b',x:out}]);setBusy(false)};
+ return <div><Title t={t(ui.bot)} d={t(ui.h2)}/><Card><div className="max-h-[28rem] space-y-3 overflow-y-auto">{m.map((x,i)=><div key={i} className={'flex gap-2 '+(x.r==='u'?'justify-end':'')}>{x.r==='b'&&<span className="text-3xl">🤖</span>}<div className={'max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-lg '+(x.r==='u'?'bg-violet-600 text-white':'bg-sky-50')}>{x.x}</div></div>)}{busy&&<div className="text-3xl bob">🤖 …</div>}</div>
+ <div className="mt-4 flex flex-wrap gap-2">{BQ.map((b,i)=><button key={i} onClick={()=>ask(t(b))} className="rounded-full bg-yellow-100 px-4 py-2 font-bold">{t(b)}</button>)}</div>
+ <div className="mt-3 flex gap-2"><input value={q} onChange={e=>setQ(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')ask(q)}} placeholder={t(ui.ask)} aria-label={t(ui.ask)} className="min-w-0 flex-1 rounded-full border-2 border-indigo-100 px-5 py-3 text-lg"/><Btn dis={busy} onClick={()=>ask(q)}>{t(ui.send)}</Btn></div></Card></div>;
+}
+
+function Daily({lang,st,setSt}:any){
+ const t=(x:S)=>x[lang as Lang];const today=new Date().toISOString().slice(0,10);const start=Math.floor(Date.now()/864e5)%quiz.length;const qs=[0,1,2].map(k=>quiz[(start+k)%quiz.length]);
+ const [i,setI]=useState(0);const [sc,setSc]=useState(0);const [pk,setPk]=useState<number|null>(null);
+ if(st.daily===today)return <div><Title t={t(ui.daily)} d={t(ui.h2)}/><Card c="text-center"><Mascot size={90}/><h3 className="mt-3 text-3xl font-black">{st.dscore}/3 · 🔥 {st.streak} {t(ui.streak)}</h3><p className="mt-2 text-lg">{t(ui.dDone)}</p></Card></div>;
+ const q=qs[i];
+ const nx=()=>{if(i<2){setI(i+1);setPk(null);return}setSt((s:any)=>({...bump(s,sc*10+(sc===3?10:0)),daily:today,dscore:sc}))};
+ return <div><Title t={t(ui.daily)} d={t(ui.h2)}/><Card><p className="text-sm font-bold text-slate-500">{i+1}/3</p><h3 className="my-3 text-2xl font-black">{t(q.q)}</h3><div className="space-y-3">{t(q.a).split('|').map((a:string,j:number)=><button key={j} disabled={pk!==null} onClick={()=>{setPk(j);if(j===q.c)setSc(sc+1)}} className={'block w-full rounded-2xl border-2 p-4 text-left text-lg font-bold '+(pk===null?'border-indigo-100 hover:bg-sky-50':j===q.c?'border-emerald-400 bg-emerald-50':pk===j?'border-rose-400 bg-rose-50':'border-indigo-50 opacity-60')}>{a}</button>)}</div>{pk!==null&&<div className="mt-4"><Btn onClick={nx}>{i<2?t(ui.next):t(ui.score)}</Btn></div>}</Card></div>;
+}
+
+function Dash({lang,st,go}:any){
+ const t=(x:S)=>x[lang as Lang];const [nm,setNm]=useState('');
+ const lvl=Math.floor(st.pts/50)+1;const rk=RANK[Math.min(lvl-1,3)];const weak:any[]=Object.entries(st.weak||{}).sort((a:any,b:any)=>b[1]-a[1]).slice(0,3);const all=QL.every((_,n)=>st.quest[n]!==undefined);
+ return <div className="mt-8 space-y-6">
+  <Card c="bg-gradient-to-r from-violet-50 to-cyan-50"><div className="flex flex-wrap items-center justify-between gap-3"><div className="text-xl font-black">{t(ui.xpl)} {lvl} · {t(rk)}<div className="text-sm font-bold">{st.pts%50}/50 XP</div></div><div className="text-3xl font-black">🔥 {st.streak||0} {t(ui.streak)}</div></div><div className="mt-3 h-4 overflow-hidden rounded-full bg-white"><div className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-violet-500 transition-all" style={{width:(st.pts%50)*2+'%'}}/></div></Card>
+  <Card><h3 className="mb-3 text-2xl font-black">🗺️ {t(ui.quest)}</h3><div className="space-y-2">{QL.map((q,n)=>{const s=st.quest[n];return <div key={n} className="flex items-center gap-3"><span className="w-8 text-2xl">{s!==undefined?q.e:'🔒'}</span><span className="w-40 shrink-0 font-bold sm:w-64">{t(q.n)}</span><div className="h-3 flex-1 overflow-hidden rounded-full bg-slate-100"><div className="h-full bg-cyan-400 transition-all" style={{width:s===undefined?'0%':Math.round(s/3*100)+'%'}}/></div></div>})}</div></Card>
+  <Card><h3 className="mb-2 text-2xl font-black">{t(ui.weak)}</h3>{weak.length?weak.map(([k,v])=><p key={k} className="text-lg">⚠️ {t(QL[+k].n)} ({v})</p>):<p className="text-lg">{t(ui.none)}</p>}<h3 className="mb-2 mt-4 text-2xl font-black">{t(ui.rec)}</h3><Btn onClick={()=>go('quest')}>{weak.length?QL[+weak[0][0]].e+' '+t(QL[+weak[0][0]].n):'🚀 '+t(ui.quest)}</Btn></Card>
+  {all&&<Card><input value={nm} onChange={e=>setNm(e.target.value)} placeholder={t(ui.name)} aria-label={t(ui.name)} className="mb-4 w-full rounded-full border-2 border-indigo-100 px-5 py-3 text-lg"/><div id="cert" className="rounded-3xl border-8 border-double border-yellow-300 bg-white p-8 text-center"><div className="text-5xl">🛡️</div><div className="text-xl font-black text-violet-700">CyberSafe</div><h3 className="mt-2 text-3xl font-black">{t(ui.cert)}</h3><p className="my-4 text-4xl font-black">{nm||'…'}</p><p className="text-xl font-bold">🦸 {t(ui.certH)} · {t(ui.xpl)} {lvl}</p><p className="mt-2">{new Date().toLocaleDateString()}</p></div><div className="mt-4"><Btn onClick={()=>{try{window.print()}catch(e){}}}>🖨️ {t(ui.print)}</Btn></div></Card>}
+ </div>;
+}
+
+Object.assign(ui,{
+ videos:L('Video lessons','Видеоуроки','Бейнесабақтар'),all:L('All','Все','Барлығы'),vcats:L('Basics|Scams|Accounts|Kids','Основы|Мошенничество|Аккаунты|Детям','Негіздері|Алаяқтық|Аккаунттар|Балаларға'),
+ pause:L('Pause','Пауза','Үзіліс'),replay:L('Watch again','Смотреть снова','Қайта көру'),watched:L('Watched','Просмотрено','Көрілді'),
+ mark:L('Mark as watched (+20 XP)','Отметить просмотренным (+20 XP)','Көрілді деп белгілеу (+20 XP)'),vq:L('Quick quiz (+15 XP)','Мини-тест (+15 XP)','Мини-тест (+15 XP)'),
+ ph:L('Preview placeholder — a real video can be plugged in later','Заглушка — позже можно подключить настоящее видео','Алдын ала көрініс — нақты бейнені кейін қосуға болады'),
+ vok:L('Correct! Quiz XP earned.','Верно! XP за тест получены.','Дұрыс! Тест XP-і алынды.'),vbad:L('Not quite — try again.','Не совсем — попробуйте ещё.','Дұрыс емес — қайталап көріңіз.'),
+ demos:L('Interactive demos','Интерактивные демо','Интерактивті демолар'),demoDone:L('Demo complete! +30 XP (first time)','Демо пройдено! +30 XP (первый раз)','Демо аяқталды! +30 XP (алғаш рет)'),
+ labBadge:L('🧪 Lab Master badge unlocked!','🧪 Значок «Мастер лаборатории» получен!','🧪 «Зертхана шебері» белгісі ашылды!'),bk:L('Back','Назад','Артқа'),chk:L('Check','Проверить','Тексеру'),
+ pk:L('Tap the suspicious parts of this email (find 4).','Нажимайте на подозрительные части письма (найдите 4).','Хаттың күмәнді бөліктерін басыңыз (4-ін табыңыз).'),
+ secure:L('Nothing you type here is stored or sent anywhere.','Ничего из введённого здесь не хранится и не отправляется.','Мұнда теретініңіз сақталмайды да, жіберілмейді де.'),
+ pwp:L('Type a test password (an example, not a real one)','Введите тестовый пароль (пример, не настоящий)','Сынақ құпиясөзін енгізіңіз (мысал, нағыз емес)'),
+ pwl:L('Very weak|Weak|Medium|Good|Strong','Очень слабый|Слабый|Средний|Хороший|Сильный','Өте әлсіз|Әлсіз|Орташа|Жақсы|Мықты'),
+ pwt:L('Tip: use 4+ random words joined with dashes, and a different password for every account.','Совет: 4+ случайных слова через дефис и свой пароль для каждого аккаунта.','Кеңес: дефис арқылы 4+ кездейсоқ сөз, әр аккаунтқа жеке құпиясөз.'),
+ m0:L('Start simulation','Начать симуляцию','Симуляцияны бастау'),m1:L('Run antivirus scan','Запустить антивирус','Антивирусты іске қосу'),
+ mw:L('Not quite — look for .exe files and double extensions.','Не совсем — ищите .exe и двойные расширения.','Дұрыс емес — .exe және қос кеңейтімді іздеңіз.'),
+ n0:L('Tap a device to learn its role. Turn the firewall on, then send 3 attacks.','Нажмите на устройство, чтобы узнать его роль. Включите файрвол и отправьте 3 атаки.','Құрылғының рөлін білу үшін басыңыз. Брандмауэрді қосып, 3 шабуыл жіберіңіз.'),
+ n1:L('Turn firewall on/off','Включить/выключить файрвол','Брандмауэрді қосу/өшіру'),n2:L('Send attack packet','Отправить атакующий пакет','Шабуыл пакетін жіберу'),
+ n3:L('Security status','Статус безопасности','Қауіпсіздік күйі'),n4:L('Reached the server!','Дошло до сервера!','Серверге жетті!'),n5:L('Stopped by the firewall','Остановлено файрволом','Брандмауэр тоқтатты'),
+ r0:L('Begin fictional incident','Начать вымышленный инцидент','Ойдан құрастырылған оқиғаны бастау'),r1:L('Disconnect device from network','Отключить устройство от сети','Құрылғыны желіден ажырату'),r2:L('Restore from backup','Восстановить из резервной копии','Көшірмеден қалпына келтіру'),
+});
+const VD:any[]=[
+ {id:'v1',c:0,s:270,e:'🌐',t:L('Safety on the internet','Безопасность в интернете','Интернеттегі қауіпсіздік'),d:L('Basic habits for staying safe online.','Базовые привычки безопасной работы в сети.','Желіде қауіпсіз жүрудің негізгі әдеттері.'),q:L('What is the safest habit online?','Какая привычка в сети самая безопасная?','Желіде қай әдет ең қауіпсіз?'),a:L('Share everything|Think before you share|Accept all friend requests','Делиться всем|Думать, прежде чем делиться|Принимать все заявки в друзья','Бәрін бөлісу|Бөліспес бұрын ойлану|Барлық достық сұранысын қабылдау'),k:1},
+ {id:'v2',c:1,s:310,e:'🎣',t:L('How to spot phishing?','Как распознать фишинг?','Фишингті қалай анықтауға болады?'),d:L('Learn the signs of fake emails and SMS.','Признаки поддельных писем и SMS.','Жалған хат пен SMS белгілері.'),q:L('Which is a phishing sign?','Что похоже на фишинг?','Фишинг белгісі қайсы?'),a:L('Official sender|Urgent threat and odd link|Your real name','Официальный отправитель|Срочная угроза и странная ссылка|Ваше настоящее имя','Ресми жіберуші|Шұғыл қорқыту және күмәнді сілтеме|Сіздің нақты атыңыз'),k:1},
+ {id:'v3',c:2,s:285,e:'💬',t:L('Protecting WhatsApp and social media','Защита WhatsApp и соцсетей','WhatsApp және әлеуметтік желілерді қорғау'),d:L('Lock down your chats and profiles.','Защитите чаты и профили.','Чаттар мен профильдерді қорғаңыз.'),q:L('What protects your WhatsApp best?','Что лучше защищает WhatsApp?','WhatsApp-ты не жақсы қорғайды?'),a:L('Sharing the SMS code|Two-step verification|A public profile','Отправить код из SMS|Двухэтапная проверка|Открытый профиль','SMS кодын беру|Екі қадамдық тексеру|Ашық профиль'),k:1},
+ {id:'v4',c:2,s:230,e:'🔑',t:L('Protecting your passwords','Защита паролей','Құпиясөздерді қорғау'),d:L('Create and keep strong passwords.','Создавайте и храните надёжные пароли.','Мықты құпиясөз жасап, сақтаңыз.'),q:L('Best password?','Лучший пароль?','Ең жақсы құпиясөз?'),a:L('123456|My birthday|Four random words with dashes','123456|Моя дата рождения|Четыре случайных слова через дефис','123456|Менің туған күнім|Дефис арқылы төрт кездейсоқ сөз'),k:2},
+ {id:'v5',c:1,s:330,e:'💳',t:L('Bank card fraud','Мошенничество с банковской картой','Банк картасындағы алаяқтық'),d:L('Common card scams and how to stop them.','Схемы мошенничества с картами и защита.','Карта алаяқтығы және одан қорғану.'),q:L('A “bank” asks for your CVV. You…','«Банк» просит CVV. Вы…','«Банк» CVV сұрайды. Сіз…'),a:L('Give it|Hang up and call the bank|Send a photo of the card','Назовёте|Положите трубку и позвоните в банк|Отправите фото карты','Айтасыз|Тұтқаны қойып, банкке өзіңіз қоңырау шаласыз|Карта суретін жібересіз'),k:1},
+ {id:'v6',c:0,s:255,e:'🪪',t:L('Protecting personal data','Защита персональных данных','Жеке деректерді қорғау'),d:L('What personal data is and how to guard it.','Что такое личные данные и как их беречь.','Жеке деректер деген не және оны қалай сақтау.'),q:L('Which data is private?','Какие данные личные?','Қай деректер жеке?'),a:L('ID number and address|Your favorite color|A public hobby','Номер документа и адрес|Любимый цвет|Публичное хобби','Құжат нөмірі мен мекенжай|Сүйікті түс|Ашық хобби'),k:0},
+ {id:'v7',c:1,s:360,e:'🕵️',t:L('Defending against online scammers','Защита от интернет-мошенников','Интернет алаяқтарынан қорғану'),d:L('Spot scam tricks before they work.','Распознавайте уловки мошенников заранее.','Алаяқ айласын алдын ала танып алыңыз.'),q:L('A stranger offers easy money online. You…','Незнакомец предлагает лёгкие деньги. Вы…','Бейтаныс оңай ақша ұсынады. Сіз…'),a:L('Send a deposit|Ignore and report|Share your card','Отправите залог|Проигнорируете и сообщите|Дадите карту','Кепіл жібересіз|Елемей, хабарлайсыз|Картаңызды бересіз'),k:1},
+];
+// To use a real video, set mp4:'https://…/file.mp4' or yt:'YOUTUBE_ID' on an entry of VD.
+const KIDS:any[]=['JUyCOxXUo3c','6mDH4a5gP0E','AJHlXOt882w','6b_140lAPj0','DNIr7ZKc7W8','2bgfdQPGKCk','6Sf7vz2Z7Ns','YPlmhaFUcYk','M7XhU08VVC8'].map((y,i)=>({id:'k'+(i+1),c:3,s:0,yt:y,e:['🧒','🦉','🎈','🚀','🧩','🎬','🌟','🐣','🎒'][i],t:L('Cybersecurity cartoon '+(i+1),'Мультфильм о кибербезопасности '+(i+1),'Киберқауіпсіздік туралы мультфильм '+(i+1)),d:L('Public educational video on YouTube for children.','Открытое познавательное видео для детей на YouTube.','YouTube-тағы балаларға арналған ашық танымдық бейне.')}));
+VD.splice(0,VD.length,...KIDS);
+const fmt=(s:number)=>Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
+
+function Player({v,lang,st,setSt,back}:any){
+ const t=(x:S)=>x[lang as Lang];const rec=(st.vid||{})[v.id]||{p:0,done:false,quiz:false};
+ const [p,setP]=useState(rec.done?0:rec.p||0);const [pl,setPl]=useState(false);const [pick,setPick]=useState<number|null>(null);
+ const save=(q:number)=>setSt((s:any)=>{const r=(s.vid||{})[v.id]||{};const fin=q>=100&&!r.done;const n=fin?bump(s,20):s;return {...n,vid:{...(s.vid||{}),[v.id]:{...r,p:Math.max(r.p||0,q),done:!!r.done||q>=100}}}});
+ useEffect(()=>{if(!pl||v.mp4||v.yt)return;const id=setInterval(()=>setP((x:number)=>Math.min(100,x+2.5)),500);return()=>clearInterval(id)},[pl]);
+ useEffect(()=>{if(p>0&&(pl||v.mp4||v.yt))save(p);if(p>=100)setPl(false)},[p]);
+ const done=rec.done||p>=100;const opts=t(v.a).split('|');
+ const answer=(j:number)=>{setPick(j);if(j===v.k&&!rec.quiz)setSt((s:any)=>{const r=(s.vid||{})[v.id]||{};return r.quiz?s:{...bump(s,15),vid:{...(s.vid||{}),[v.id]:{...r,quiz:true}}}})};
+ return <div><button onClick={back} className='mb-4 font-bold text-violet-700'>← {t(ui.bk)}</button>
+ <Card><h3 className='text-2xl font-black'>{v.e} {t(v.t)}</h3><p className='mb-4 text-lg text-slate-600'>{t(v.d)}</p>
+ {v.mp4?<video controls className='w-full rounded-2xl' src={v.mp4} onTimeUpdate={(e:any)=>{const m=e.currentTarget;const q=Math.floor(m.currentTime/m.duration*20)*5;if(q!==p)setP(q)}} onEnded={()=>setP(100)}/>
+ :v.yt?<div><YT key={v.id} src={v.yt} title={t(v.t)} lang={lang}/><div className='mt-3 flex flex-wrap items-center gap-3'><Btn dis={done} onClick={()=>setP(100)}>{t(ui.mark)}</Btn><a href={'https://} target='_blank' rel='noopener noreferrer' className='font-bold text-violet-700 underline'>YouTube ↗</a></div></div>
+ :<div><div className='relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-sky-400 via-cyan-300 to-violet-500'><div className={pl?'bob text-8xl':'text-8xl'}>{v.e}</div>
+ <button aria-label={pl?t(ui.pause):'Play'} onClick={()=>{if(p>=100)setP(0);setPl(!pl)}} className='absolute bottom-4 left-4 flex h-14 w-14 items-center justify-center rounded-full bg-white text-2xl shadow-xl transition active:scale-95'>{pl?'⏸':'▶'}</button>
+ <span className='absolute bottom-4 right-4 rounded-full bg-black/50 px-3 py-1 text-sm font-bold text-white'>{fmt(p/100*v.s)} / {fmt(v.s)}</span></div>
+ <p className='mt-2 text-sm text-slate-500'>🎬 {t(ui.ph)}</p></div>}
+ <div className='mt-3 h-3 overflow-hidden rounded-full bg-slate-100'><div className='h-full bg-cyan-400 transition-all' style={{width:(done?100:p)+'%'}}/></div>
+ {done&&<p className='mt-2 font-bold text-emerald-700'>✔ {t(ui.watched)}</p>}</Card>
+ {done&&v.q&&<Card c='mt-5'><h4 className='text-xl font-black'>📝 {t(ui.vq)}</h4><p className='my-3 text-lg font-bold'>{t(v.q)}</p><div className='space-y-2'>{opts.map((a:string,j:number)=><button key={j} onClick={()=>answer(j)} className={'block w-full rounded-2xl border-2 p-4 text-left text-lg font-bold '+(pick===j?(j===v.k?'border-emerald-400 bg-emerald-50':'border-rose-300 bg-rose-50'):'border-indigo-100 hover:bg-sky-50')}>{a}</button>)}</div>{pick!==null&&<p className='pop mt-3 font-bold'>{pick===v.k?'🎉 '+t(ui.vok):'🤔 '+t(ui.vbad)}</p>}</Card>}
+ </div>;
+}
+
+function VideoLib({lang,st,setSt}:any){
+ const t=(x:S)=>x[lang as Lang];const [cat,setCat]=useState(-1);const [cur,setCur]=useState<any>(null);const V=st.vid||{};
+ if(cur)return <Player key={cur.id} v={cur} lang={lang} st={st} setSt={setSt} back={()=>setCur(null)}/>;
+ const cats=t(ui.vcats).split('|');const n=VD.filter(v=>(V[v.id]||{}).done).length;
+ return <div><div className='mb-4 flex flex-wrap items-center gap-2'><h3 className='mr-2 text-2xl font-black'>🎬 {t(ui.videos)} · {n}/{VD.length}</h3>
+ {([] as string[]).map((c,i)=><button key={i} onClick={()=>setCat(i-1)} className={'rounded-full px-4 py-2 font-bold '+(cat===i-1?'bg-yellow-300 text-indigo-950':'bg-indigo-50 text-indigo-800')}>{c}</button>)}</div>
+ <div className='grid gap-5 sm:grid-cols-2 lg:grid-cols-3'>{VD.filter(v=>cat<0||v.c===cat).map(v=>{const r=V[v.id]||{};return <button key={v.id} onClick={()=>setCur(v)} className='pop overflow-hidden rounded-3xl border-2 border-indigo-50 bg-white text-left shadow-lg shadow-indigo-100 transition hover:-translate-y-1'>
+ <div className='relative flex h-40 items-center justify-center bg-gradient-to-br from-sky-300 via-cyan-200 to-violet-400 text-6xl'>{v.e}<span className='absolute flex h-14 w-14 items-center justify-center rounded-full bg-white/90 text-2xl text-violet-700 shadow-lg'>▶</span><span className='absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-sm font-bold text-white'>{v.s?fmt(v.s):'YouTube'}</span>{r.done&&<span className='absolute left-2 top-2 rounded-full bg-emerald-500 px-3 py-1 text-sm font-black text-white'>✔ {t(ui.watched)}</span>}</div>
+ <div className='p-4'><span className='rounded-full bg-cyan-100 px-3 py-1 text-xs font-extrabold text-cyan-900'>{cats[v.c]}</span><h4 className='mt-2 text-xl font-black'>{t(v.t)}</h4><p className='text-slate-600'>{t(v.d)}</p><div className='mt-3 h-2 overflow-hidden rounded-full bg-slate-100'><div className='h-full bg-violet-500' style={{width:(r.done?100:r.p||0)+'%'}}/></div>{r.quiz&&<p className='mt-1 text-sm font-bold text-violet-700'>📝 ✔</p>}</div></button>})}</div></div>;
+}
+
+function Won({lang}:any){return <p className='pop mt-4 rounded-2xl bg-emerald-50 p-4 text-lg font-bold text-emerald-800'>🎉 {ui.demoDone[lang as Lang]}</p>}
+const PE=[
+ {x:'support@bank-secure.xyz',bad:1,e:L('Odd .xyz domain — not the bank’s official address.','Странный домен .xyz — не официальный адрес банка.','Күмәнді .xyz домені — банктің ресми мекенжайы емес.')},
+ {x:L('Dear customer,','Уважаемый клиент,','Құрметті клиент,'),bad:1,e:L('Generic greeting — real banks use your name.','Общее обращение — банк обращается по имени.','Жалпы сәлемдеме — банк атыңызбен атайды.')},
+ {x:L('Your card will be blocked in 1 hour! Confirm now.','Карта будет заблокирована через час! Подтвердите сейчас.','Картаңыз 1 сағатта бұғатталады! Қазір растаңыз.'),bad:1,e:L('Urgency and threats are a pressure trick.','Срочность и угрозы — приём давления.','Асықтыру мен қорқыту — қысым тәсілі.')},
+ {x:'http://verify-card.xyz/login',bad:1,e:L('The link leads to a fake site, not the bank.','Ссылка ведёт на фальшивый сайт, а не в банк.','Сілтеме банкке емес, жалған сайтқа апарады.')},
+ {x:L('© 2026 Bank. Please do not reply.','© 2026 Банк. Не отвечайте на письмо.','© 2026 Банк. Хатқа жауап бермеңіз.'),bad:0,e:L('A normal footer — not a warning sign by itself.','Обычная подпись — сама по себе не признак обмана.','Қалыпты төменгі жазба — өздігінен қауіп белгісі емес.')},
+];
+function PhDemo({lang,fin,done}:any){
+ const t=(x:any)=>typeof x==='string'?x:x[lang as Lang];const [seen,setSeen]=useState<number[]>([]);const [last,setLast]=useState(-1);
+ const found=seen.filter(i=>PE[i].bad).length;
+ useEffect(()=>{if(found>=4)fin()},[found]);
+ return <div><p className='mb-3 text-lg font-bold'>{ui.pk[lang as Lang]} ({found}/4)</p>
+ <div className='space-y-2 rounded-2xl border-2 border-slate-200 bg-slate-50 p-4 text-lg'>{PE.map((p,i)=><button key={i} onClick={()=>{setLast(i);if(!seen.includes(i))setSeen([...seen,i])}} className={'block w-full rounded-xl border-2 p-3 text-left font-semibold transition '+(seen.includes(i)?(p.bad?'border-emerald-400 bg-emerald-50':'border-rose-300 bg-rose-50'):'border-transparent bg-white hover:border-violet-300')}>{seen.includes(i)&&(p.bad?'🚩 ':'✖ ')}{t(p.x)}</button>)}</div>
+ {last>=0&&<p className='pop mt-3 rounded-2xl bg-sky-50 p-4 text-lg'>{t(PE[last].e)}</p>}{done&&<Won lang={lang}/>}</div>;
+}
+function PwDemo({lang,fin,done}:any){
+ const t=(x:S)=>x[lang as Lang];const [p,setP]=useState('');const common=['123456','password','qwerty','111111','12345678','qwerty123'];
+ const chk:any[]=[[p.length>=12,L('12+ characters','12+ символов','12+ таңба')],[/[a-z]/.test(p)&&/[A-Z0-9]/.test(p),L('Mixed letters or digits','Буквы и цифры','Әріп пен сан')],[p.length>0&&!common.includes(p.toLowerCase())&&new Set(p).size>3,L('Not a common password','Не из частых паролей','Жиі кездесетін құпиясөз емес')],[p.split(/[-_ ]/).length>=3,L('Passphrase of several words','Фраза из нескольких слов','Бірнеше сөзден тұратын тіркес')]];
+ const sc=chk.filter(c=>c[0]).length;const col=['bg-rose-500','bg-rose-400','bg-yellow-400','bg-lime-400','bg-emerald-500'][sc];
+ useEffect(()=>{if(sc===4)fin()},[sc]);
+ return <div><p className='mb-2 text-sm text-slate-500'>🔒 {t(ui.secure)}</p><input value={p} onChange={e=>setP(e.target.value)} placeholder={t(ui.pwp)} aria-label={t(ui.pwp)} autoComplete='off' className='w-full rounded-full border-2 border-indigo-100 px-5 py-3 text-lg'/>
+ <div className='mt-3 flex flex-wrap gap-2'>{['123456','MyDog2010','blue-tea-river-moon-47'].map(x=><button key={x} onClick={()=>setP(x)} className='rounded-full bg-yellow-100 px-3 py-1 font-bold'>{x}</button>)}</div>
+ <div className='mt-4 h-5 overflow-hidden rounded-full bg-slate-100'><div className={'h-full transition-all '+col} style={{width:(p?Math.max(8,sc*25):0)+'%'}}/></div><p className='mt-1 font-black'>{p?t(ui.pwl).split('|')[sc]:''}</p>
+ <ul className='mt-3 space-y-1 text-lg'>{chk.map((c,i)=><li key={i}>{c[0]?'✅':'⬜'} {t(c[1])}</li>)}</ul><p className='mt-3 rounded-2xl bg-sky-50 p-4 text-lg'>{t(ui.pwt)}</p>{done&&<Won lang={lang}/>}</div>;
+}
+const FS:any[]=[['family_photo.jpg',0],['report.docx',0],['free_game_crack.exe',1],['invoice.pdf.exe',1],['notes.txt',0]];
+const ST3=[L('You downloaded a “free game”. Press start to watch what happens if it is opened (safe simulation).','Вы скачали «бесплатную игру». Нажмите «Начать», чтобы увидеть, что будет, если её открыть (безопасная симуляция).','Сіз «тегін ойын» жүктедіңіз. Ашылса не болатынын көру үшін «Бастау» басыңыз (қауіпсіз симуляция).'),L('Stage 1 — infection: the malware spreads and hides among your files…','Этап 1 — заражение: вредонос распространяется и прячется среди файлов…','1-кезең — жұқтыру: зиянды код файлдар арасына таралып жасырынады…'),L('Stage 2 — identify: tap the suspicious files. Cracked software and double extensions (.pdf.exe) are red flags.','Этап 2 — поиск: нажмите на подозрительные файлы. Взломанное ПО и двойные расширения (.pdf.exe) — тревожные признаки.','2-кезең — іздеу: күмәнді файлдарды басыңыз. Бұзылған бағдарлама мен қос кеңейтім (.pdf.exe) — қауіп белгісі.'),L('Correct! Stage 3 — detection: the antivirus compares files with known threats.','Верно! Этап 3 — обнаружение: антивирус сверяет файлы с известными угрозами.','Дұрыс! 3-кезең — анықтау: антивирус файлдарды белгілі қауіптермен салыстырады.'),L('Stage 4 — isolation: threats are locked in quarantine. Delete them and change your passwords.','Этап 4 — изоляция: угрозы помещены в карантин. Удалите их и смените пароли.','4-кезең — оқшаулау: қауіптер карантинге жабылды. Оларды жойып, құпиясөздерді ауыстырыңыз.')];
+function MalDemo({lang,fin,done}:any){
+ const t=(x:S)=>x[lang as Lang];const [stg,setStg]=useState(0);const [c,setC]=useState(0);const [sel,setSel]=useState<number[]>([]);const [bad,setBad]=useState(false);
+ useEffect(()=>{if(stg!==1)return;const id=setInterval(()=>setC((x:number)=>x+1),600);return()=>clearInterval(id)},[stg]);
+ useEffect(()=>{if(stg===1&&c>=5)setStg(2)},[c,stg]);
+ const check=()=>{const ok=FS.every((f,i)=>(f[1]===1)===sel.includes(i));setBad(!ok);if(ok)setStg(3)};
+ return <div><p className='mb-3 rounded-2xl bg-sky-50 p-4 text-lg font-bold'>{t(ST3[stg])}</p>
+ <div className='grid grid-cols-2 gap-3 sm:grid-cols-5'>{FS.map((f,i)=><button key={i} disabled={stg!==2} onClick={()=>setSel(sel.includes(i)?sel.filter(x=>x!==i):[...sel,i])} className={'rounded-2xl border-2 p-3 text-center text-sm font-bold '+(sel.includes(i)&&stg===2?'border-violet-500 bg-violet-50':stg===1&&f[1]?'animate-pulse border-rose-400 bg-rose-50':stg>=4?(f[1]?'border-slate-300 bg-slate-100':'border-emerald-300 bg-emerald-50'):'border-indigo-100')}><div className='text-3xl'>{stg>=4?(f[1]?'🔒':'✅'):stg>=1&&f[1]?'🦠':'📄'}</div>{f[0]}</button>)}</div>
+ {stg===1&&<div className='mt-3 h-3 overflow-hidden rounded-full bg-slate-100'><div className='h-full bg-rose-400 transition-all' style={{width:Math.min(100,c*20)+'%'}}/></div>}
+ {bad&&<p className='mt-2 font-bold text-rose-700'>{t(ui.mw)}</p>}
+ <div className='mt-4 flex gap-2'>{stg===0&&<Btn onClick={()=>setStg(1)}>{t(ui.m0)}</Btn>}{stg===2&&<Btn onClick={check}>{t(ui.chk)}</Btn>}{stg===3&&<Btn onClick={()=>{setStg(4);fin()}} c='bg-emerald-500 text-white'>🛡️ {t(ui.m1)}</Btn>}{stg===4&&<Btn onClick={()=>{setStg(0);setC(0);setSel([])}} c='bg-slate-100 text-slate-700'>{t(ui.again)}</Btn>}</div>{done&&<Won lang={lang}/>}</div>;
+}
+const NN:any[]=[['🌐',L('Internet','Интернет','Интернет'),L('Source of useful traffic and of attacks.','Источник полезного трафика и атак.','Пайдалы трафик пен шабуылдар көзі.')],['📡',L('Router','Роутер','Роутер'),L('Directs traffic between your devices and the internet.','Направляет трафик между устройствами и интернетом.','Құрылғылар мен интернет арасындағы трафикті бағыттайды.')],['🧱',L('Firewall','Файрвол','Брандмауэр'),L('Checks traffic and blocks suspicious connections.','Проверяет трафик и блокирует подозрительные соединения.','Трафикті тексеріп, күмәнді қосылымдарды бұғаттайды.')],['🗄️',L('Server','Сервер','Сервер'),L('Holds data and services — a main target.','Хранит данные и сервисы — главная цель.','Деректер мен қызметтерді сақтайды — басты нысана.')],['💻',L('Computer','Компьютер','Компьютер'),L('Your device — keep it updated.','Ваше устройство — держите его обновлённым.','Сіздің құрылғыңыз — жаңартып отырыңыз.')]];
+function NetDemo({lang,fin,done}:any){
+ const t=(x:S)=>x[lang as Lang];const [fw,setFw]=useState(false);const [hit,setHit]=useState(0);const [bl,setBl]=useState(0);const [info,setInfo]=useState(-1);const [res,setRes]=useState(0);
+ const status=Math.max(0,100-hit*25);useEffect(()=>{if(bl>=3)fin()},[bl]);
+ return <div><p className='mb-3 text-lg font-bold'>{t(ui.n0)}</p>
+ <div className='flex items-center justify-between gap-1 rounded-2xl bg-sky-50 p-3 sm:p-5'>{NN.map((n,i)=><React.Fragment key={i}><button onClick={()=>setInfo(i)} className={'flex-1 rounded-2xl border-2 p-2 text-center transition '+(i===2?(fw?'border-emerald-400 bg-emerald-50 shadow-lg shadow-emerald-200':'border-rose-300 bg-rose-50'):'border-indigo-100 bg-white')}><div className='text-3xl sm:text-4xl'>{n[0]}</div><div className='text-xs font-bold sm:text-sm'>{t(n[1])}</div></button>{i<4&&<span className='text-slate-400'>➜</span>}</React.Fragment>)}</div>
+ {info>=0&&<p className='pop mt-3 rounded-2xl bg-white p-3 text-lg'>{NN[info][0]} {t(NN[info][2])}</p>}
+ <div className='mt-4 flex flex-wrap gap-2'><Btn onClick={()=>setFw(!fw)} c={fw?'bg-emerald-500 text-white':'bg-rose-500 text-white'}>🧱 {t(ui.n1)}: {fw?'ON':'OFF'}</Btn><Btn onClick={()=>{if(fw)setBl(bl+1);else setHit(hit+1);setRes(fw?1:2)}} c='bg-slate-700 text-white'>☠️ {t(ui.n2)}</Btn></div>
+ {res>0&&<p className={'pop mt-3 font-bold '+(res===1?'text-emerald-700':'text-rose-700')}>{res===1?'🛡️ '+t(ui.n5):'☠️ '+t(ui.n4)}</p>}
+ <div className='mt-3 text-sm font-bold'>{t(ui.n3)}: {status}% · {t(ui.blocked)} {bl}</div><div className='h-4 overflow-hidden rounded-full bg-slate-100'><div className={'h-full transition-all '+(status>60?'bg-emerald-400':status>30?'bg-yellow-400':'bg-rose-500')} style={{width:status+'%'}}/></div>{done&&<Won lang={lang}/>}</div>;
+}
+const RT=[L('A fictional ransomware incident is about to begin. Nothing real happens.','Начинается вымышленный инцидент с шифровальщиком. Ничего реального не происходит.','Ойдан құрастырылған шифрлаушы оқиғасы басталады. Шынайы ештеңе болмайды.'),L('Files are being locked! First isolate the device so the infection cannot spread.','Файлы блокируются! Сначала изолируйте устройство, чтобы заражение не распространялось.','Файлдар бұғатталуда! Алдымен құрылғыны оқшаулаңыз, жұқтыру таралмасын.'),L('Isolated — the spread stopped. Do NOT pay the ransom. Restore from a clean backup.','Изолировано — распространение остановлено. НЕ платите выкуп. Восстановите из чистой копии.','Оқшауланды — тарау тоқтады. Төлем ТӨЛЕМЕҢІЗ. Таза көшірмеден қалпына келтіріңіз.'),L('Restoring files from the backup…','Восстанавливаем файлы из резервной копии…','Файлдар көшірмеден қалпына келтірілуде…'),L('Recovered! Regular offline backups are the best defense.','Восстановлено! Регулярные офлайн-копии — лучшая защита.','Қалпына келді! Тұрақты офлайн көшірмелер — ең жақсы қорғаныс.')];
+function RansomDemo({lang,fin,done}:any){
+ const t=(x:S)=>x[lang as Lang];const [go,setGo]=useState(false);const [iso,setIso]=useState(false);const [lc,setLc]=useState(0);const [rec,setRec]=useState(false);const [rc,setRc]=useState(0);const FL=['📷','📄','📊','🎵','🗂️'];
+ useEffect(()=>{if(!go||iso)return;const id=setInterval(()=>setLc((x:number)=>Math.min(5,x+1)),900);return()=>clearInterval(id)},[go,iso]);
+ useEffect(()=>{if(!rec)return;const id=setInterval(()=>setRc((x:number)=>x+1),700);return()=>clearInterval(id)},[rec]);
+ const ok=rec&&rc>=Math.max(lc,1);useEffect(()=>{if(ok)fin()},[ok]);
+ const stage=!go?0:!iso?1:!rec?2:!ok?3:4;
+ return <div><p className='mb-3 rounded-2xl bg-sky-50 p-4 text-lg font-bold'>{t(RT[stage])}</p>
+ <div className='grid grid-cols-5 gap-2 text-center text-4xl'>{FL.map((f,i)=><div key={i} className={'rounded-2xl border-2 p-3 transition '+(i<rc?'border-emerald-300 bg-emerald-50':i<lc?'border-rose-300 bg-rose-50':'border-indigo-100')}>{i<rc?'✅':i<lc?'🔒':f}</div>)}</div>
+ {go&&!iso&&<p className='mt-2 font-bold text-rose-700'>🧪 FICTIONAL: “Pay or lose your files”</p>}
+ <div className='mt-4 flex flex-wrap gap-2'>{!go&&<Btn onClick={()=>setGo(true)}>{t(ui.r0)}</Btn>}<Btn dis={!go||iso} onClick={()=>setIso(true)} c='bg-yellow-300 text-indigo-950'>🔌 {t(ui.r1)}</Btn><Btn dis={!iso||rec} onClick={()=>setRec(true)} c='bg-emerald-500 text-white'>💾 {t(ui.r2)}</Btn></div>{done&&<Won lang={lang}/>}</div>;
+}
+const LD=[{id:'d1',e:'🎣',t:L('Phishing Detective','Детектив фишинга','Фишинг детективі'),C:PhDemo},{id:'d2',e:'🔑',t:L('Password Challenge','Испытание паролем','Құпиясөз сынағы'),C:PwDemo},{id:'d3',e:'🦠',t:L('Malware Protection','Защита от вирусов','Вирустан қорғау'),C:MalDemo},{id:'d4',e:'🧱',t:L('Network Defense','Защита сети','Желіні қорғау'),C:NetDemo},{id:'d5',e:'💾',t:L('Ransomware Recovery','Восстановление после шифровальщика','Шифрлаушыдан қалпына келтіру'),C:RansomDemo}];
+function LabDemos({lang,st,setSt}:any){
+ const t=(x:S)=>x[lang as Lang];const [cur,setCur]=useState<number|null>(null);const lab:string[]=st.lab||[];
+ const fin=(id:string)=>()=>setSt((s:any)=>(s.lab||[]).includes(id)?s:{...bump(s,30),lab:[...(s.lab||[]),id]});
+ if(cur!==null){const d=LD[cur];const C:any=d.C;return <div className='mt-10'><button onClick={()=>setCur(null)} className='mb-4 font-bold text-violet-700'>← {t(ui.bk)}</button><Card><h3 className='mb-4 text-2xl font-black'>{d.e} {t(d.t)}</h3><C key={d.id} lang={lang} fin={fin(d.id)} done={lab.includes(d.id)}/><p className='mt-4 text-sm text-slate-500'>🧪 {t(ui.safeDemo)}</p></Card></div>}
+ return <div className='mt-10'><h3 className='mb-2 text-2xl font-black'>🧪 {t(ui.demos)} · {lab.length}/5</h3>{lab.length>=5&&<p className='pop mb-3 rounded-2xl bg-yellow-100 p-3 text-lg font-black'>{t(ui.labBadge)}</p>}
+ <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>{LD.map((d,i)=><button key={d.id} onClick={()=>setCur(i)} className='rounded-3xl border-2 border-indigo-50 bg-white p-5 text-left shadow-lg shadow-indigo-100 transition hover:-translate-y-1'><div className='flex items-center justify-between text-4xl'>{d.e}{lab.includes(d.id)&&<span className='rounded-full bg-emerald-500 px-3 py-1 text-sm font-black text-white'>✔</span>}</div><div className='mt-2 text-xl font-black'>{t(d.t)}</div><div className='text-sm font-bold text-violet-700'>+30 XP</div></button>)}</div></div>;
+}
+
+Object.assign(ui,{
+ play:L('Cyber Games','Кибер-игры','Кибер-ойындар'),hsim:ui.sim,
+ why1:L('Why CyberSafe?','Зачем нужен CyberSafe?','CyberSafe не үшін керек?'),
+ why2:L('Online scams, fake messages and hacked accounts affect people of every age. Criminals attack people, not computers — so the best protection is knowing their tricks. CyberSafe teaches this in simple language: cartoons, games, tests and a friendly assistant.','Интернет-мошенничество, поддельные сообщения и взломы касаются людей любого возраста. Преступники атакуют людей, а не компьютеры, поэтому лучшая защита — знать их уловки. CyberSafe объясняет это просто: мультфильмы, игры, тесты и дружелюбный помощник.','Интернет алаяқтығы, жалған хабарламалар мен аккаунт бұзу кез келген жастағы адамға қауіп төндіреді. Қылмыскерлер компьютерді емес, адамды нысанаға алады, сондықтан ең жақсы қорғаныс — олардың айла-тәсілін білу. CyberSafe мұны қарапайым тілмен үйретеді: мультфильмдер, ойындар, тесттер және достық көмекші.'),
+});
+function Play({lang,st,setSt}:any){
+ const t=(x:S)=>x[lang as Lang];const [tab,setTab]=useState(0);
+ return <div><div className='mb-6 flex flex-wrap gap-2'>{[ui.quest,ui.fake].map((x,i)=><button key={i} onClick={()=>setTab(i)} className={'rounded-full px-5 py-2 text-lg font-black '+(tab===i?'bg-violet-600 text-white':'bg-indigo-50 text-indigo-800')}>{i?'🎭 ':'🗺️ '}{t(x)}</button>)}</div>{tab===0?<Quest lang={lang} st={st} setSt={setSt}/>:<Fake lang={lang} st={st} setSt={setSt}/>}</div>;
+}
+
+const courses=[
+ {id:'c1',e:'🔑',lv:0,t:L('Strong passwords','Надёжные пароли','Мықты құпиясөздер'),tip:L('Use a long phrase of 4+ random words and a different one for every account. A password manager remembers them for you.','Используйте длинную фразу из 4+ случайных слов, свою для каждого аккаунта. Менеджер паролей запомнит их за вас.','4+ кездейсоқ сөзден тұратын ұзын тіркесті қолданыңыз, әр аккаунтқа жеке. Құпиясөз менеджері оларды есте сақтайды.')},
+ {id:'c2',e:'🎣',lv:0,t:L('Spotting phishing','Распознаём фишинг','Фишингті анықтау'),tip:L('Real banks never ask for codes or PINs. Check the sender, hover over links, and never act under time pressure.','Настоящие банки не просят коды и PIN. Проверяйте отправителя и ссылки, не спешите под давлением.','Нағыз банктер код пен PIN сұрамайды. Жіберушіні, сілтемені тексеріңіз, асықпаңыз.')},
+ {id:'c3',e:'📱',lv:0,t:L('Safe smartphone','Безопасный смартфон','Қауіпсіз смартфон'),tip:L('Install apps only from official stores, update your phone and set a screen lock.','Ставьте приложения только из официальных магазинов, обновляйте телефон и включите блокировку экрана.','Қолданбаны тек ресми дүкеннен жүктеңіз, телефонды жаңартыңыз, экран құлпын қойыңыз.')},
+ {id:'c4',e:'🛡️',lv:1,t:L('Two-factor login','Двухфакторная защита','Екі факторлы қорғаныс'),tip:L('Turn on 2FA with an authenticator app. Even if a password leaks, thieves cannot log in.','Включите 2FA через приложение-аутентификатор. Даже при утечке пароля вход невозможен.','Аутентификатор арқылы 2FA қосыңыз. Құпиясөз ағып кетсе де, кіру мүмкін емес.')},
+ {id:'c5',e:'📶',lv:1,t:L('Public Wi‑Fi','Публичный Wi‑Fi','Ашық Wi‑Fi'),tip:L('Avoid banking on open Wi‑Fi. Use mobile data or a trusted VPN and check the network name with staff.','Не заходите в банк через открытый Wi‑Fi. Используйте мобильный интернет или надёжный VPN.','Ашық Wi‑Fi арқылы банкке кірмеңіз. Мобильді интернет немесе сенімді VPN қолданыңыз.')},
+ {id:'c6',e:'🧠',lv:2,t:L('Social engineering','Социальная инженерия','Әлеуметтік инженерия'),tip:L('Attackers target people, not machines. Verify identity by calling back on a number you already trust.','Атакуют людей, а не компьютеры. Проверяйте личность, перезвонив по заведомо надёжному номеру.','Шабуыл компьютерге емес, адамға бағытталады. Сенімді нөмірге қайта қоңырау шалып тексеріңіз.')},
+];
+const sims=[
+ {m:L('📩 SMS: "Your card is blocked! Confirm now: bank-secure-kz.link/verify"','📩 SMS: «Ваша карта заблокирована! Подтвердите: bank-secure-kz.link/verify»','📩 SMS: «Картаңыз бұғатталды! Растаңыз: bank-secure-kz.link/verify»'),
+  o:[{t:L('Tap the link','Нажать на ссылку','Сілтемеге басу'),ok:false,f:L('Fake links steal your card data.','Поддельные ссылки крадут данные карты.','Жалған сілтемелер карта деректерін ұрлайды.')},
+     {t:L('Call the number on my card','Позвонить по номеру на карте','Картадағы нөмірге қоңырау шалу'),ok:true,f:L('Perfect — only trust official contacts.','Отлично — доверяйте только официальным контактам.','Тамаша — тек ресми байланысқа сеніңіз.')},
+     {t:L('Reply with my PIN','Ответить PIN-кодом','PIN-кодпен жауап беру'),ok:false,f:L('Never share a PIN with anyone.','Никому не сообщайте PIN.','PIN-кодты ешкімге айтпаңыз.')}]},
+ {m:L('📞 Caller: "I am from technical support. Tell me the code from your SMS to save your account."','📞 Звонок: «Я из техподдержки. Назовите код из SMS, чтобы спасти аккаунт».','📞 Қоңырау: «Мен техқолдауданмын. Аккаунтты сақтау үшін SMS кодын айтыңыз».'),
+  o:[{t:L('Read the code aloud','Назвать код','Кодты айту'),ok:false,f:L('That code opens your account to the thief.','Этот код открывает ваш аккаунт мошеннику.','Бұл код аккаунтты алаяққа ашады.')},
+     {t:L('Hang up and contact support myself','Положить трубку и самому связаться с поддержкой','Тұтқаны қойып, өзім қолдауға хабарласу'),ok:true,f:L('Correct. Support never asks for codes.','Верно. Поддержка не просит коды.','Дұрыс. Қолдау код сұрамайды.')}]},
+];
+const hack=[
+ {e:'🎣',t:L('Phishing','Фишинг','Фишинг'),d:L('A fake message that tricks you into giving passwords or money. Like bait on a hook.','Поддельное сообщение, чтобы выманить пароли или деньги. Как наживка на крючке.','Құпиясөз немесе ақша алу үшін жалған хабарлама. Қармақтағы жем сияқты.')},
+ {e:'🦠',t:L('Malware','Вредоносные программы','Зиянды бағдарлама'),d:L('Harmful software hidden in free downloads or attachments that spies or damages.','Вредные программы в «бесплатных» загрузках и файлах, шпионят или портят данные.','«Тегін» жүктемелер мен файлдарға жасырылған зиянды бағдарлама.')},
+ {e:'🔒',t:L('Ransomware','Вирус-шифровальщик','Шифрлаушы вирус'),d:L('Locks your files and demands payment. Regular backups are the best cure.','Блокирует файлы и требует выкуп. Лучшее лекарство — резервные копии.','Файлдарды бұғаттап, ақша талап етеді. Ең жақсы дәрі — резервтік көшірме.')},
+ {e:'🎭',t:L('Social engineering','Соц. инженерия','Әлеум. инженерия'),d:L('Hackers pretend to be someone you trust — a bank, boss or relative.','Хакер притворяется тем, кому вы доверяете: банком, начальником, родственником.','Хакер банк, бастық немесе туыс болып көрінеді.')},
+];
+const guides=[
+ {e:'✅',t:L('5-minute safety checklist','Чек-лист на 5 минут','5 минуттық тізім'),s:[L('Update your phone and apps','Обновите телефон и приложения','Телефонды жаңартыңыз'),L('Turn on 2FA for email and bank','Включите 2FA для почты и банка','Пошта мен банкке 2FA қосыңыз'),L('Use a password manager','Используйте менеджер паролей','Құпиясөз менеджерін қолданыңыз')]},
+ {e:'👵',t:L('For grandparents','Для бабушек и дедушек','Әже мен атаға'),s:[L('Hang up on "bank" calls and call back','Бросайте трубку при «звонках из банка» и перезванивайте','«Банк» қоңырауын тастап, өзіңіз хабарласыңыз'),L('Never share SMS codes','Не сообщайте коды из SMS','SMS кодтарын айтпаңыз'),L('Ask family before clicking','Спросите родных перед переходом по ссылке','Сілтемеге баспас бұрын отбасыдан сұраңыз')]},
+ {e:'👨‍👩‍👧',t:L('Parents: protect kids','Родителям: защита детей','Ата-аналарға: балаларды қорғау'),s:[L('Talk openly about online strangers','Говорите о незнакомцах в сети','Желідегі бейтаныстар туралы ашық сөйлесіңіз'),L('Enable parental controls','Включите родительский контроль','Ата-ана бақылауын қосыңыз'),L('Keep profiles private','Закройте профили','Профильдерді жабық ұстаңыз')]},
+ {e:'🆘',t:L('I was hacked — what now?','Меня взломали — что делать?','Мені бұзды — не істеу керек?'),s:[L('Change the password from a safe device','Смените пароль с надёжного устройства','Құпиясөзді сенімді құрылғыдан ауыстырыңыз'),L('Call your bank to freeze the card','Позвоните в банк и заблокируйте карту','Банкке қоңырау шалып, картаны бұғаттаңыз'),L('Log out of all sessions','Выйдите из всех сеансов','Барлық сеанстардан шығыңыз')]},
+];
+const quiz=[
+ {lv:0,q:L('A text says you won a prize and asks for your card number. You…','В SMS сказано, что вы выиграли приз, и просят номер карты. Вы…','SMS-те жүлде ұттыңыз деп карта нөмірін сұрайды. Сіз…'),
+  a:L('Send it|Ignore and delete|Forward to friends','Отправите|Проигнорируете и удалите|Перешлёте друзьям','Жібересіз|Елемей, өшіресіз|Достарға жібересіз'),c:1},
+ {lv:0,q:L('Which password is strongest?','Какой пароль самый надёжный?','Қай құпиясөз ең мықты?'),
+  a:L('123456|MyDog2010|blue-tea-river-moon-47','123456|MyDog2010|blue-tea-river-moon-47','123456|MyDog2010|blue-tea-river-moon-47'),c:2},
+ {lv:1,q:L('What does two-factor authentication add?','Что добавляет двухфакторная защита?','Екі факторлы қорғаныс не қосады?'),
+  a:L('Faster internet|A second proof it is you|Free storage','Быстрый интернет|Второе подтверждение, что это вы|Бесплатное место','Жылдам интернет|Бұл сен екеніңнің екінші дәлелі|Тегін орын'),c:1},
+ {lv:2,q:L('A "boss" emails urgently asking for a money transfer. Best step?','«Начальник» срочно просит перевод денег по почте. Лучший шаг?','«Бастық» хатпен шұғыл ақша аударуды сұрайды. Ең дұрыс қадам?'),
+  a:L('Pay quickly|Verify by phone on a known number|Reply asking for details','Быстро заплатить|Проверить по знакомому номеру|Ответить и уточнить','Тез төлеу|Таныс нөмірге қоңырау шалып тексеру|Жауап жазып нақтылау'),c:1},
+];
+const flags:{re:RegExp;w:number;m:S}[]=[
+ {re:/urgent|immediately|24 hours|now!|срочно|немедленно|сейчас же|жедел|шұғыл|тез арада/i,w:2,m:L('Creates urgency and pressure','Создаёт спешку и давление','Асықтырып, қысым жасайды')},
+ {re:/https?:\/\/|bit\.ly|\.link|\.xyz|www\./i,w:2,m:L('Contains a link — check it before clicking','Содержит ссылку — проверьте перед переходом','Сілтеме бар — басар алдында тексеріңіз')},
+ {re:/prize|won|winner|lottery|выигр|приз|лотере|жүлде|ұтыс/i,w:2,m:L('Promises a prize or easy money','Обещает приз или лёгкие деньги','Жүлде немесе оңай ақша уәде етеді')},
+ {re:/password|pin|cvv|code|парол|пин|код|құпиясөз/i,w:3,m:L('Asks for a password, PIN or code','Просит пароль, PIN или код','Құпиясөз, PIN немесе код сұрайды')},
+ {re:/blocked|suspended|заблокир|бұғатт/i,w:2,m:L('Threatens to block your account or card','Грозит блокировкой аккаунта или карты','Аккаунт/картаны бұғаттаймын деп қорқытады')},
+];
+const samples=['URGENT! Your card is blocked. Confirm your PIN at http://bank-secure.link within 24 hours','Hi, are we still meeting for lunch on Friday?'];
+
+function load(){try{const v=localStorage.getItem('cs');if(v)return {...DEF,...JSON.parse(v)}}catch(e){}return {...DEF}}
+const nav=['home','academy','play','bot','hsim'];
+const icons:Record<string,string>={home:'🏠',academy:'🎓',sim:'🎮',hacker:'🕵️',scam:'🔍',tests:'📝',progress:'🏆',guides:'📘',quest:'🗺️',fake:'🎭',hsim:'🧪',bot:'🤖',daily:'📅',play:'🎮'};
+
+function Mascot({size=120}:{size?:number}){return <div className="bob inline-flex items-center justify-center rounded-full bg-gradient-to-br from-cyan-300 via-sky-400 to-violet-500 shadow-xl" style={{width:size,height:size,fontSize:size*0.5}} aria-hidden="true">🛡️</div>}
+function Card({children,c=''}:{children:any;c?:string}){return <div className={'pop rounded-3xl border-2 border-indigo-50 bg-white p-6 shadow-lg shadow-indigo-100 '+c}>{children}</div>}
+function Btn({children,onClick,c='bg-violet-600 text-white hover:bg-violet-700',dis=false}:{children:any;onClick:()=>void;c?:string;dis?:boolean}){return <button disabled={dis} onClick={onClick} className={'rounded-full px-6 py-3 text-lg font-extrabold transition active:scale-95 disabled:opacity-50 '+c}>{children}</button>}
+function Title({t,d}:{t:string;d:string}){return <div className="mb-8"><h2 className="text-3xl sm:text-4xl font-black">{t}</h2><p className="mt-2 max-w-2xl text-lg text-slate-600">{d}</p></div>}
+
+const T=L;
+const PW=[[T('12 characters or more','12 символов и больше','12 таңба немесе одан көп'),(p:string)=>p.length>=12],[T('Upper and lower case','Заглавные и строчные буквы','Бас және кіші әріптер'),(p:string)=>/\p{Lu}/u.test(p)&&/\p{Ll}/u.test(p)],[T('A digit','Цифра','Сан'),(p:string)=>/\d/.test(p)],[T('A symbol (! ? # …)','Спецсимвол (! ? # …)','Арнайы таңба (! ? # …)'),(p:string)=>/[^\p{L}\d\s]/u.test(p)],[T('No common words or 1234','Без частых слов и 1234','Жиі сөздер мен 1234 жоқ'),(p:string)=>p.length>0&&!/password|qwerty|1234|пароль|admin/i.test(p)]] as any[];
+function PwLab({t,win}:any){const [p,setP]=useState('');const n=PW.filter(c=>c[1](p)).length;
+ return <div><input value={p} onChange={(e:any)=>setP(e.target.value)} autoComplete='off' placeholder={t(T('Invent a test password','Придумайте учебный пароль','Оқу құпиясөзін ойлап табыңыз'))} className='w-full rounded-2xl border-2 border-indigo-100 p-4 text-lg font-bold'/>
+ <div className='my-4 flex gap-2'>{PW.map((_,i)=><div key={i} className={'h-3 flex-1 rounded-full transition-all duration-500 '+(i<n?(n<3?'bg-rose-400':n<5?'bg-yellow-400':'bg-emerald-400'):'bg-slate-100')}/>)}</div>
+ <ul className='space-y-2'>{PW.map((c,i)=><li key={i} className={'rounded-2xl p-3 font-bold transition '+(c[1](p)?'bg-emerald-50 text-emerald-800':'bg-slate-50 text-slate-500')}>{c[1](p)?'✅':'⬜'} {t(c[0])}</li>)}</ul>
+ <div className='mt-4'><Btn dis={n<5} onClick={win}>{t(T('Save strong password','Сохранить надёжный пароль','Сенімді құпиясөзді сақтау'))}</Btn></div></div>}
+const NT=[['📶',T('Wi-Fi password','Пароль Wi-Fi','Wi-Fi құпиясөзі'),T('A long unique passphrase','Длинная уникальная фраза','Ұзын бірегей сөз тіркесі'),T('12345678','12345678','12345678')],['📡',T('Encryption','Шифрование','Шифрлау'),T('WPA3 or WPA2','WPA3 или WPA2','WPA3 немесе WPA2'),T('Open network','Открытая сеть','Ашық желі')],['⚙️',T('Router admin login','Вход в настройки роутера','Роутер баптауына кіру'),T('Change the factory password','Сменить заводской пароль','Зауыттық құпиясөзді ауыстыру'),T('Keep admin / admin','Оставить admin / admin','admin / admin қалдыру')],['🔄',T('Router firmware','Прошивка роутера','Роутер бағдарламасы'),T('Install updates','Устанавливать обновления','Жаңартуларды орнату'),T('Never update','Не обновлять','Жаңартпау')]] as any[];
+function NetLab({t,win}:any){const [ok,setOk]=useState<number[]>([]);const [cur,setCur]=useState(0);const [bad,setBad]=useState(false);const d=NT[cur];
+ const choose=(good:boolean)=>{setBad(!good);if(good&&!ok.includes(cur)){const a=[...ok,cur];setOk(a);if(a.length===NT.length)win()}};
+ return <div><div className='grid grid-cols-4 gap-2 rounded-2xl bg-sky-50 p-3'>{NT.map((x,i)=><button key={i} onClick={()=>{setCur(i);setBad(false)}} aria-label={t(x[1])} className={'rounded-2xl border-2 bg-white p-3 text-3xl transition hover:-translate-y-1 '+(ok.includes(i)?'border-emerald-400':cur===i?'border-violet-500':'border-rose-200 animate-pulse')}>{x[0]}<div className='text-sm'>{ok.includes(i)?'🔒':'⚠️'}</div></button>)}</div>
+ <p className='my-4 text-xl font-black'>{t(d[1])}</p><div className='grid gap-3 sm:grid-cols-2'>{(cur%2?[false,true]:[true,false]).map(g=><button key={String(g)} onClick={()=>choose(g)} className={'rounded-2xl border-2 p-4 text-lg font-bold '+(g&&ok.includes(cur)?'border-emerald-400 bg-emerald-50':'border-indigo-100 hover:bg-sky-50')}>{t(d[g?2:3])}</button>)}</div>
+ <p className='mt-3 font-bold' aria-live='polite'>{ok.includes(cur)?'✅ '+t(T('Protected. Pick the next device.','Защищено. Выберите следующий узел.','Қорғалды. Келесі түйінді таңдаңыз.')):bad?'🤔 '+t(T('That leaves a gap for intruders. Try the other option.','Так злоумышленник сможет войти. Попробуйте другой вариант.','Бұлай бөгде адам кіре алады. Басқа нұсқаны таңдаңыз.')):t(T('Secure all four weak points.','Защитите все четыре слабых места.','Төрт әлсіз жерді түгел қорғаңыз.'))}</p></div>}
+const SE=[[T('“I am from your bank. Tell me the SMS code now or your card will be blocked.”','«Я из вашего банка. Срочно назовите код из SMS, иначе карту заблокируют».','«Мен банктенмін. SMS кодын дереу айтыңыз, әйтпесе картаңыз бұғатталады».'),true,T('Banks never ask for SMS codes. Hang up and call the number on your card.','Банк не спрашивает коды из SMS. Положите трубку и позвоните по номеру на карте.','Банк SMS кодын сұрамайды. Тұтқаны қойып, картадағы нөмірге қоңырау шалыңыз.')],[T('“The class meeting moved to 15:00. The plan is on the board.” — your teacher','«Классный час перенесли на 15:00, расписание на доске». — ваш учитель','«Сынып сағаты 15:00-ге ауысты, кесте тақтада». — мұғаліміңіз'),false,T('No money, codes or links are requested, and you can check it on the board.','Не просят денег, кодов или ссылок, и это легко проверить на доске.','Ақша, код не сілтеме сұралмайды, тақтадан оңай тексеруге болады.')],[T('“It’s me, your friend, new number. Send 20 000 ₸ urgently, don’t call.”','«Это я, твой друг, новый номер. Срочно переведи 20 000 ₸, не звони».','«Бұл мен, досыңмын, жаңа нөмірім. 20 000 ₸ шұғыл жібер, қоңырау шалма».'),true,T('Urgency, money and “don’t call” are classic signs. Call the old number.','Спешка, деньги и «не звони» — типичные признаки. Позвоните на старый номер.','Асықтыру, ақша және «қоңырау шалма» — алаяқтық белгісі. Ескі нөмірге хабарласыңыз.')],[T('“IT support here. Give me your password so I can fix your account.”','«Это техподдержка. Сообщите пароль, чтобы мы починили аккаунт».','«Бұл техникалық қолдау. Аккаунтты жөндеу үшін құпиясөзіңізді айтыңыз».'),true,T('Real support does not need your password.','Настоящей поддержке ваш пароль не нужен.','Нағыз қолдау қызметіне құпиясөзіңіз керек емес.')]] as any[];
+function SocLab({t,win}:any){const [i,setI]=useState(0);const [pick,setPick]=useState<boolean|null>(null);const q=SE[i];const right=pick===q[1];
+ return <div><p className='text-sm font-bold text-violet-700'>{i+1} / {SE.length}</p><div key={i} className='pop my-3 rounded-3xl rounded-bl-md bg-sky-50 p-5 text-lg font-bold'>💬 {t(q[0])}</div>
+ <div className='flex flex-wrap gap-3'><Btn dis={right} c='bg-rose-500 text-white' onClick={()=>setPick(true)}>🚩 {t(T('Manipulation','Манипуляция','Алдау'))}</Btn><Btn dis={right} c='bg-emerald-500 text-white' onClick={()=>setPick(false)}>👍 {t(T('Safe','Безопасно','Қауіпсіз'))}</Btn></div>
+ {pick!==null&&<div className={'pop mt-4 rounded-2xl p-4 font-bold '+(right?'bg-emerald-50':'bg-rose-50')}>{right?'🎉 '+t(q[2]):'🤔 '+t(T('Look again: what do they ask you to do?','Присмотритесь: что вас просят сделать?','Қайта қараңыз: сізден не сұрап тұр?'))}{right&&i<SE.length-1&&<div className='mt-3'><Btn onClick={()=>{setI(i+1);setPick(null)}}>{t(T('Next','Дальше','Келесі'))}</Btn></div>}{right&&i===SE.length-1&&<div className='mt-3'><Btn onClick={win}>{t(T('Finish','Завершить','Аяқтау'))}</Btn></div>}</div>}</div>}
+const DT=[['🪪',T('ID number (IIN)','ИИН','ЖСН'),true],['🎨',T('Favourite colour','Любимый цвет','Сүйікті түс'),false],['🏠',T('Home address','Домашний адрес','Үй мекенжайы'),true],['💳',T('Card CVV code','CVV-код карты','Картаның CVV коды'),true],['📚',T('Favourite book','Любимая книга','Сүйікті кітап'),false],['🔑',T('Password','Пароль','Құпиясөз'),true]] as any[];
+function DataLab({t,win}:any){const [a,setA]=useState<boolean[]>(DT.map(()=>false));const [chk,setChk]=useState(false);const all=a.every((v,i)=>v===DT[i][2]);
+ return <div><p className='mb-3 text-lg font-bold'>{t(T('Lock 🔒 what must not be posted publicly, then check.','Отметьте замком 🔒 то, что нельзя публиковать, и проверьте.','Жариялауға болмайтын деректерді 🔒 белгілеп, тексеріңіз.'))}</p>
+ <div className='grid gap-3 sm:grid-cols-2'>{DT.map((d,i)=><button key={i} aria-pressed={a[i]} onClick={()=>{setA(a.map((v,j)=>j===i?!v:v));setChk(false)}} className={'flex items-center justify-between rounded-2xl border-2 p-4 text-left text-lg font-bold transition active:scale-95 '+(chk?(a[i]===d[2]?'border-emerald-400 bg-emerald-50':'border-rose-400 bg-rose-50'):a[i]?'border-violet-500 bg-violet-50':'border-indigo-100')}><span>{d[0]} {t(d[1])}</span><span>{a[i]?'🔒':'🔓'}</span></button>)}</div>
+ <div className='mt-4'><Btn onClick={()=>{setChk(true);if(all)win()}}>{t(T('Check','Проверить','Тексеру'))}</Btn></div>{chk&&!all&&<p className='pop mt-3 font-bold text-rose-700'>{t(T('Red cards are wrong. Ask: could this help someone steal your identity or money?','Красные карточки неверны. Спросите себя: поможет ли это украсть ваши деньги или личность?','Қызыл карточкалар қате. Бұл ақшаңызды не жеке деректеріңізді ұрлауға көмектесе ме?'))}</p>}</div>}
+const CL=[['🔑',T('Password Security Lab','Лаборатория паролей','Құпиясөз қауіпсіздігі зертханасы'),T('Build a password that passes all five checks.','Составьте пароль, проходящий все пять проверок.','Бес тексерістен өтетін құпиясөз құрастырыңыз.'),PwLab],['🌐',T('Network Security Lab','Лаборатория сетевой безопасности','Желі қауіпсіздігі зертханасы'),T('Tap each device and secure your home network.','Нажимайте на узлы и защитите домашнюю сеть.','Түйіндерді басып, үй желісін қорғаңыз.'),NetLab],['🎭',T('Social Engineering Lab','Лаборатория социальной инженерии','Әлеуметтік инженерия зертханасы'),T('Read each message and spot manipulation.','Читайте сообщения и распознавайте манипуляцию.','Хабарламаларды оқып, алдауды анықтаңыз.'),SocLab],['🛡️',T('Data Protection Lab','Лаборатория защиты данных','Деректерді қорғау зертханасы'),T('Separate private data from shareable facts.','Отделите личные данные от тех, что можно сообщать.','Жеке деректерді бөлісуге болатын мәліметтен ажыратыңыз.'),DataLab]] as any[];
+function CyberLab({lang,st,setSt}:any){const t=(x:S)=>x[lang as Lang];const [cur,setCur]=useState<number|null>(null);const done:number[]=st.cl||[];
+ const win=(i:number)=>setSt((s:any)=>(s.cl||[]).includes(i)?s:{...bump(s,40),cl:[...(s.cl||[]),i]});
+ if(cur!==null){const d=CL[cur];const C=d[3];return <Card key={cur}><button onClick={()=>setCur(null)} className='mb-3 font-bold text-violet-700'>← {t(ui.bk)}</button><h3 className='text-2xl font-black'>{d[0]} {t(d[1])}</h3><p className='mb-4 text-slate-600'>{t(d[2])}</p><C t={t} win={()=>win(cur)}/>{done.includes(cur)&&<p className='pop mt-4 rounded-2xl bg-yellow-100 p-4 text-lg font-black' role='status'>🏆 {t(T('Lab completed · 40 XP earned','Лаборатория пройдена · 40 XP получено','Зертхана аяқталды · 40 XP алынды'))}</p>}</Card>}
+ return <div><div className='mb-4 h-3 overflow-hidden rounded-full bg-slate-100'><div className='h-full bg-cyan-400 transition-all duration-700' style={{width:done.length*25+'%'}}/></div><div className='grid gap-5 md:grid-cols-2'>{CL.map((d,i)=><button key={i} onClick={()=>setCur(i)} className='pop rounded-3xl border-2 border-indigo-50 bg-white p-6 text-left shadow-lg shadow-indigo-100 transition hover:-translate-y-1'><div className='flex items-center justify-between'><span className='rounded-2xl bg-sky-50 p-3 text-4xl'>{d[0]}</span><span className={'rounded-full px-3 py-1 font-black '+(done.includes(i)?'bg-emerald-500 text-white':'bg-violet-100 text-violet-700')}>{done.includes(i)?'✔ ':'+'}40 XP</span></div><div className='mt-3 text-xl font-black'>{t(d[1])}</div><p className='text-slate-600'>{t(d[2])}</p></button>)}</div></div>}
+
+const ytId=(x:string)=>{const m=String(x).trim().match(/(?:youtu\.be\/|[?&]v=|\/(?:embed|shorts|live)\/)([\w-]{11})/);return m?m[1]:/^[\w-]{11}$/.test(String(x).trim())?String(x).trim():''};
+function YT({src,title,lang}:any){const t=(x:S)=>x[lang as Lang];const id=ytId(src);const [blocked,setB]=useState(false);
+ useEffect(()=>{const f=(e:any)=>{if(/youtube/.test(e.blockedURI))setB(true)};document.addEventListener('securitypolicyviolation',f);return()=>document.removeEventListener('securitypolicyviolation',f)},[]);
+ const no=!id||blocked||location.protocol==='file:';
+ return <div>{id&&!blocked&&<iframe className='aspect-video w-full rounded-2xl' src={'https://www.youtube.com/embed/'+id+'?rel=0&playsinline=1'} title={title} referrerPolicy='strict-origin-when-cross-origin' allow='accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen' allowFullScreen/>}{no&&<p className='mt-2 rounded-2xl bg-yellow-100 p-3 font-bold'>{t(T('The player only works when the site is opened from a web address (https), and some hosts block it.','Плеер работает, только когда сайт открыт по веб-адресу (https), а некоторые хостинги его блокируют.','Плеер сайт веб-мекенжай (https) арқылы ашылғанда ғана істейді, кей хостингтер оны бұғаттайды.'))}</p>}</div>}
+
+function App(){
+ const [lang,setLang]=useState<Lang>('en');const [page,setPage]=useState('home');const [big,setBig]=useState(false);
+ const [st,setSt]=useState(load());
+ const t=(o:S)=>o[lang];const lvNames=t(ui.levels).split('|');
+ useEffect(()=>{try{localStorage.setItem('cs',JSON.stringify(st))}catch(e){}},[st]);
+ useEffect(()=>{document.documentElement.lang=lang;document.documentElement.style.fontSize=(big||st.mode===0)?'20px':'16px'},[lang,big,st.mode]);
+ const add=(n:number)=>setSt((s:any)=>bump(s,n));
+ const go=(p:string)=>{setPage(p);window.scrollTo({top:0})};
+ const LevelPick=()=><div className="mb-6 flex flex-wrap items-center gap-2"><span className="font-bold">{t(ui.level)}:</span>{lvNames.map((n,i)=><button key={i} onClick={()=>setSt({...st,lv:i})} className={'rounded-full px-4 py-2 font-bold '+(st.lv===i?'bg-yellow-300 text-indigo-950':'bg-indigo-50 text-indigo-800')}>{n}</button>)}<span className="ml-4 font-bold">{t(ui.mode)}:</span>{t(ui.modes).split('|').map((n,i)=><button key={'m'+i} onClick={()=>setSt({...st,mode:i})} className={'rounded-full px-4 py-2 font-bold '+(st.mode===i?'bg-violet-600 text-white':'bg-indigo-50 text-indigo-800')}>{n}</button>)}</div>;
+ return <div className="min-h-screen">
+  <header className="sticky top-0 z-20 border-b border-indigo-50 bg-white/95 backdrop-blur">
+   <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+    <button onClick={()=>go('home')} className="flex items-center gap-2 text-2xl font-black"><span className="text-3xl">🛡️</span><span className="text-violet-700">Cyber<span className="text-cyan-500">Safe</span></span></button>
+    <div className="flex items-center gap-2">
+     <span className="rounded-full bg-violet-100 px-3 py-2 font-black text-violet-800">⭐ {st.pts} · 🔥 {st.streak||0}</span><button aria-label={t(ui.textSize)} onClick={()=>setBig(!big)} className="rounded-full bg-yellow-300 px-3 py-2 font-black">A{big?'−':'+'}</button>
+     {(['kk','ru','en'] as Lang[]).map(l=><button key={l} onClick={()=>setLang(l)} className={'rounded-full px-3 py-2 font-black uppercase '+(lang===l?'bg-violet-600 text-white':'bg-indigo-50 text-indigo-800')}>{l}</button>)}
+    </div>
+   </div>
+   <nav className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 pb-3" aria-label="Main">
+    {nav.map(n=><button key={n} onClick={()=>go(n)} aria-current={page===n} className={'shrink-0 rounded-full px-4 py-2 font-bold transition '+(page===n?'bg-violet-600 text-white':'bg-sky-50 text-sky-900 hover:bg-sky-100')}>{icons[n]} {t(ui[n])}</button>)}
+   </nav>
+  </header>
+  <main className="mx-auto max-w-6xl px-4 py-8">
+   {page==='home'&&<div>
+    <section className="grid items-center gap-8 rounded-[2rem] bg-gradient-to-br from-sky-50 via-cyan-50 to-violet-100 p-8 md:grid-cols-[1.4fr_1fr]">
+     <div><h1 className="text-4xl sm:text-5xl font-black leading-tight">{t(ui.h1)}</h1><p className="mt-4 text-xl text-slate-700">{t(ui.h2)}</p>
+      <div className="mt-6 flex flex-wrap gap-3"><Btn onClick={()=>go('academy')}>{t(ui.start)}</Btn><Btn onClick={()=>go('play')} c="bg-yellow-300 text-indigo-950 hover:bg-yellow-400">{t(ui.play)}</Btn></div></div>
+     <div className="text-center"><Mascot size={180}/></div>
+    </section>
+    <div className="mt-8"><LevelPick/></div><div className="mt-8"><Card c="bg-sky-50"><h2 className="text-3xl font-black">{t(ui.why1)}</h2><p className="mt-3 text-xl">{t(ui.why2)}</p></Card></div><h2 className="mt-8 mb-4 text-3xl font-black">{t(ui.who)}</h2>
+    <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">{t(ui.aud).split('|').map((a,i)=><div key={i} className={'rounded-3xl p-5 text-center font-extrabold '+['bg-yellow-100','bg-cyan-100','bg-violet-100','bg-sky-100','bg-emerald-100'][i]}><div className="text-4xl">{['🎒','🎓','💼','👨‍👩‍👧','👴'][i]}</div>{a}</div>)}</div>
+    <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{nav.slice(1).map(n=><button key={n} onClick={()=>go(n)} className="rounded-3xl border-2 border-indigo-50 p-6 text-left shadow-lg shadow-indigo-100 transition hover:-translate-y-1"><div className="text-4xl">{icons[n]}</div><div className="mt-2 text-xl font-black">{t(ui[n])}</div></button>)}</div>
+   </div>}
+
+   {page==='academy'&&<div><Title t={t(ui.academy)} d={t(ui.h2)}/><VideoLib lang={lang} st={st} setSt={setSt}/><h3 className='mb-4 mt-10 text-2xl font-black'>📝 {t(ui.testH)}</h3><LevelPick/><Quiz key={st.lv} lang={lang} lv={st.lv} onEnd={(s:number)=>setSt((x:any)=>({...x,pts:x.pts+s*5,best:Math.max(x.best,s)}))}/>
+    <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{courses.filter(c=>false).map(c=><Course key={c.id} c={c} lang={lang} done={st.done.includes(c.id)} lvName={lvNames[c.lv]} finish={()=>{if(!st.done.includes(c.id)){setSt({...st,done:[...st.done,c.id],pts:st.pts+10})}}}/>)}</div></div>}
+
+   {page==='sim'&&<Sim lang={lang} add={add}/>}
+   {page==='play'&&<div><LevelPick/><Play lang={lang} st={st} setSt={setSt}/></div>}
+   {page==='fake'&&<div><LevelPick/><Fake lang={lang} st={st} setSt={setSt}/></div>}
+   {page==='hsim'&&<div><Title t={t(T('Cyber Lab','Киберлаборатория','Киберзертхана'))} d={t(ui.safeDemo)}/><CyberLab lang={lang} st={st} setSt={setSt}/><LabDemos lang={lang} st={st} setSt={setSt}/></div>}
+   {page==='bot'&&<div><LevelPick/><Bot lang={lang} st={st}/></div>}
+   {page==='daily'&&<Daily lang={lang} st={st} setSt={setSt}/>}
+
+   {page==='hacker'&&<div><Title t={t(ui.hackH)} d={t(ui.hackD)}/><div className="grid gap-5 md:grid-cols-2">{hack.map((h,i)=><Card key={i} c={['bg-sky-50','bg-violet-50','bg-yellow-50','bg-cyan-50'][i]}><div className="text-5xl">{h.e}</div><h3 className="mt-3 text-2xl font-black">{t(h.t)}</h3><p className="mt-2 text-lg text-slate-700">{t(h.d)}</p></Card>)}</div></div>}
+
+   {page==='scam'&&<Scam lang={lang} add={add}/>}
+   {page==='tests'&&<div><Title t={t(ui.testH)} d={t(ui.h2)}/><LevelPick/><Quiz key={st.lv} lang={lang} lv={st.lv} onEnd={(s:number)=>setSt((x:any)=>({...x,pts:x.pts+s*5,best:Math.max(x.best,s)}))}/></div>}
+
+   {page==='progress'&&<div><Title t={t(ui.progH)} d={t(ui.h2)}/>
+    <div className="grid gap-4 sm:grid-cols-3">{[[ui.pts,st.pts,'bg-yellow-100'],[ui.lessons,st.done.length+'/'+courses.length,'bg-cyan-100'],[ui.best,st.best+'/'+quiz.length,'bg-violet-100']].map((x:any,i)=><Card key={i} c={x[2]}><div className="text-lg font-bold">{t(x[0])}</div><div className="text-5xl font-black">{x[1]}</div></Card>)}</div>
+    <Dash lang={lang} st={st} go={go}/><h3 className="mt-8 mb-3 text-2xl font-black">{t(ui.badges)}</h3>
+    <div className="flex flex-wrap gap-3">{[[st.done.length>=1,'🌱',L('First lesson','Первый урок','Алғашқы сабақ')],[st.done.length>=courses.length,'🎓',L('Graduate','Выпускник','Түлек')],[st.best>=quiz.length,'🏅',L('Perfect quiz','Идеальный тест','Тамаша тест')],[st.pts>=50,'⭐',L('50 points','50 баллов','50 ұпай')],[VD.every(v=>((st.vid||{})[v.id]||{}).done),'🎬',L('Video fan','Видеоман','Бейне жанкүйері')],[(st.lab||[]).length>=5,'🧪',L('Lab Master','Мастер лаборатории','Зертхана шебері')]].map((b:any,i)=><div key={i} className={'rounded-3xl px-5 py-4 text-center font-bold '+(b[0]?'bg-yellow-200':'bg-slate-100 opacity-60')}><div className="text-4xl">{b[1]}</div>{t(b[2])}</div>)}</div>
+    <div className="mt-8"><Btn onClick={()=>setSt({...DEF})} c="bg-slate-100 text-slate-700">{t(ui.reset)}</Btn></div></div>}
+
+   {page==='guides'&&<div><Title t={t(ui.guideH)} d={t(ui.h2)}/><div className="grid gap-5 md:grid-cols-2">{guides.map((g,i)=><Card key={i}><div className="text-4xl">{g.e}</div><h3 className="mt-2 text-2xl font-black">{t(g.t)}</h3><ul className="mt-3 space-y-2 text-lg">{g.s.map((s,j)=><li key={j} className="flex gap-2"><span className="text-cyan-500">✔</span>{t(s)}</li>)}</ul></Card>)}</div></div>}
+  </main>
+  <footer className="mt-10 bg-indigo-50 py-8 text-center font-bold text-indigo-900">🛡️ CyberSafe — © 2026</footer>
+ </div>;
+}
+
+function Course({c,lang,done,lvName,finish}:any){
+ const [o,setO]=useState(false);
+ return <Card><div className="flex items-center justify-between"><span className="text-5xl">{c.e}</span><span className="rounded-full bg-cyan-100 px-3 py-1 text-sm font-extrabold text-cyan-900">{lvName}</span></div>
+  <h3 className="mt-3 text-2xl font-black">{c.t[lang]}</h3>
+  {o&&<p className="pop mt-3 rounded-2xl bg-sky-50 p-4 text-lg">{c.tip[lang]}</p>}
+  <div className="mt-4 flex flex-wrap gap-2">{!o&&<Btn onClick={()=>setO(true)}>{ui.open[lang as Lang]}</Btn>}{o&&<Btn dis={done} onClick={finish} c="bg-emerald-500 text-white hover:bg-emerald-600">{done?'✔ '+ui.done[lang as Lang]:ui.complete[lang as Lang]}</Btn>}</div></Card>;
+}
+
+function Sim({lang,add}:any){
+ const [i,setI]=useState(0);const [pick,setPick]=useState<number|null>(null);
+ const s=sims[i%sims.length];const o=pick===null?null:s.o[pick];
+ return <div><Title t={ui.simH[lang as Lang]} d={ui.simD[lang as Lang]}/>
+  <div className="grid items-start gap-6 md:grid-cols-2">
+   <div className="mx-auto w-full max-w-sm rounded-[2.5rem] border-8 border-indigo-900 bg-sky-50 p-6"><div className="mx-auto mb-4 h-2 w-20 rounded-full bg-indigo-900"/><div className="rounded-2xl bg-white p-4 text-lg font-bold shadow">{s.m[lang as Lang]}</div></div>
+   <div className="space-y-3">{s.o.map((x,j)=><button key={j} disabled={pick!==null} onClick={()=>{setPick(j);if(x.ok)add(5)}} className={'block w-full rounded-2xl border-2 p-4 text-left text-lg font-bold transition '+(pick===j?(x.ok?'border-emerald-400 bg-emerald-50':'border-rose-400 bg-rose-50'):'border-indigo-100 bg-white hover:bg-sky-50')}>{x.t[lang as Lang]}</button>)}
+    {o&&<Card c="pop"><div className="flex gap-3 text-lg"><span className="text-4xl">{o.ok?'🎉':'🤔'}</span><div><b>{o.ok?ui.right[lang as Lang]:ui.wrong[lang as Lang]}</b> {o.f[lang as Lang]}</div></div><div className="mt-4"><Btn onClick={()=>{setI(i+1);setPick(null)}}>{ui.next[lang as Lang]}</Btn></div></Card>}
+   </div></div></div>;
+}
+
+function Scam({lang,add}:any){
+ const [txt,setTxt]=useState('');const [res,setRes]=useState<any>(null);
+ const run=()=>{const hit=flags.filter(f=>f.re.test(txt));const sc=hit.reduce((a,f)=>a+f.w,0);setRes({hit,lvl:sc>=5?2:sc>=2?1:0});add(1)};
+ const col=['bg-emerald-50 border-emerald-300','bg-yellow-50 border-yellow-300','bg-rose-50 border-rose-300'];
+ return <div><Title t={ui.scamH[lang as Lang]} d={ui.scamD[lang as Lang]}/>
+  <textarea value={txt} onChange={e=>setTxt(e.target.value)} rows={5} aria-label={ui.scamH[lang as Lang]} className="w-full rounded-3xl border-2 border-indigo-100 p-4 text-lg"/>
+  <div className="mt-4 flex flex-wrap gap-3"><Btn dis={!txt.trim()} onClick={run}>🔍 {ui.analyze[lang as Lang]}</Btn>{samples.map((s,i)=><Btn key={i} onClick={()=>{setTxt(s);setRes(null)}} c="bg-yellow-300 text-indigo-950">{ui.sample[lang as Lang]} {i+1}</Btn>)}</div>
+  {res&&<div className={'pop mt-6 rounded-3xl border-2 p-6 '+col[res.lvl]}><div className="text-3xl font-black">{['✅','⚠️','🚨'][res.lvl]} {ui.risk[lang as Lang].split('|')[res.lvl]}</div>
+   {res.hit.length?<><p className="mt-3 font-bold">{ui.why[lang as Lang]}:</p><ul className="mt-2 list-disc pl-6 text-lg">{res.hit.map((h:any,i:number)=><li key={i}>{h.m[lang as Lang]}</li>)}</ul></>:<p className="mt-3 text-lg">{ui.clean[lang as Lang]}</p>}</div>}</div>;
+}
+
+function Quiz({lang,lv,onEnd}:any){
+ const qs=quiz.filter(q=>q.lv<=lv);const [i,setI]=useState(0);const [sc,setSc]=useState(0);const [pk,setPk]=useState<number|null>(null);const [fin,setFin]=useState(false);
+ if(fin)return <Card><div className="text-center"><Mascot size={100}/><h3 className="mt-4 text-3xl font-black">{ui.score[lang as Lang]}: {sc}/{qs.length}</h3><div className="mt-4"><Btn onClick={()=>{setI(0);setSc(0);setPk(null);setFin(false)}}>{ui.again[lang as Lang]}</Btn></div></div></Card>;
+ const q=qs[i];const opts=q.a[lang as Lang].split('|');
+ return <Card><p className="text-sm font-bold text-slate-500">{i+1}/{qs.length}</p><h3 className="my-3 text-2xl font-black">{q.q[lang as Lang]}</h3>
+  <div className="space-y-3">{opts.map((a:string,j:number)=><button key={j} disabled={pk!==null} onClick={()=>{setPk(j);if(j===q.c)setSc(sc+1)}} className={'block w-full rounded-2xl border-2 p-4 text-left text-lg font-bold '+(pk===null?'border-indigo-100 hover:bg-sky-50':j===q.c?'border-emerald-400 bg-emerald-50':pk===j?'border-rose-400 bg-rose-50':'border-indigo-50 opacity-60')}>{a}</button>)}</div>
+  {pk!==null&&<div className="mt-5"><Btn onClick={()=>{const s=sc;if(i+1>=qs.length){onEnd(s);setFin(true)}else{setI(i+1);setPk(null)}}}>{i+1>=qs.length?ui.score[lang as Lang]:ui.next[lang as Lang]}</Btn></div>}</Card>;
+}
+ReactDOM.createRoot(document.getElementById('root')!).render(<App/>);
+</script>
+<script>
+try{
+ var out=Babel.transform(document.getElementById('src').textContent,{presets:[["typescript",{isTSX:true,allExtensions:true}],"react"]}).code;
+ (0,eval)(out);
+}catch(e){document.getElementById('root').innerHTML='<p style="padding:24px;font:18px sans-serif">CyberSafe failed to load: '+e.message+'</p>';}
+</script>
+</body>
+</html>
